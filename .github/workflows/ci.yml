@@ -1,0 +1,41 @@
+name: Lean and independent checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check sources and mathematical examples
+        run: |
+          ruby scripts/validate-formalization.rb
+          python3 scripts/check-lean-sources.py
+          python3 scripts/check_statement.py
+          python3 scripts/check_examples.py
+          python3 scripts/check_circle.py
+      - name: Install bubblewrap
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+      - uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64
+        with:
+          build: false
+          use-mathlib-cache: false
+      - name: Fetch the Mathlib dependency closure
+        run: python3 scripts/cache.py
+      - name: Build proofs and inspect axioms
+        run: |
+          lake build Solution
+          python3 scripts/audit.py
+      - name: Compare all five claims with the independent statement
+        run: python3 scripts/comparator.py

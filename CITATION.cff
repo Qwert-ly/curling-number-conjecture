@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "Please cite the project, its author and the exact Git revision used."
+title: "The curling number conjecture for finite integer words"
+type: software
+authors:
+  - name: "Qwert-ly"
+license: Apache-2.0
+abstract: >-
+  A Lean 4 formalization of the curling number conjecture for every nonempty
+  finite list of integers. The project includes recurrence of 1, finite
+  representatives for initial traces, a uniform bound at each seed length,
+  and the sharp waiting time for seeds of length eight.
+keywords:
+  - combinatorics on words
+  - curling numbers
+  - Lean 4
+  - formal proof

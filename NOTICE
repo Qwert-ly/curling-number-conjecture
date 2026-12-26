@@ -1,0 +1,20 @@
+The curling number conjecture for finite integer words
+
+Project and proof credit
+Qwert-ly, with AI assistance as described in docs/DISCOVERY.md.
+
+The definitions, statement and elementary lemmas in Challenge.lean and
+Curling/Basic.lean are adapted from Google DeepMind Formal Conjectures.
+Copyright 2025 The Formal Conjectures Authors.
+Revision 9097e2f90e66d2f6244209cb1c07f7120d17ec53, Apache-2.0.
+This version changes imports, visibility, project-specific attributes and
+some proofs for Lean 4.37.1. The conjecture is proved in Curling/Termination.lean.
+
+The cropping lemma in Curling/Restart.lean builds on @para1lel's contribution
+to lefttosolve2/open-math-agents, pull request 222059, Apache-2.0.
+The historical R3 proof tree and its relationship to this port are recorded
+in docs/R3_MAP.md.
+
+The source scanner and metadata check are from PalomarRegistry/PalomarTemplate, Apache-2.0,
+revision 40509cb5b9a2721d6b662ad4f44dcb59e1b7d3b6. The workflow and local
+kernel-selection script adapt the template to this project.

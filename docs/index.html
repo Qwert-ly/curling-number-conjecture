@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>卷曲数猜想 · 纸带实验室</title>
+<style>
+:root{--ink:#142f35;--tea:#006c60;--mint:#d5ede4;--fog:#e7e9e2;--thin:#d3dbd3;--cream:#f6f5ef;--paper:#fffefa;--rust:#b54422;--peach:#ffe3d0;--dim:#4e6566;--mono:'Cascadia Mono',Consolas,monospace;--sans:'Microsoft YaHei UI','PingFang SC','Noto Sans CJK SC',system-ui,sans-serif;--serif:'Noto Serif CJK SC','Songti SC','SimSun',serif}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}body{background:var(--cream);color:var(--ink);font:16px/1.7 var(--sans);font-variant-numeric:tabular-nums}
+button,a,input{font:inherit;color:inherit;touch-action:manipulation}button,a{cursor:pointer}button{border:1px solid #bfcdc6;padding:.45em 1em;background:var(--paper);border-radius:8px;line-height:1.5;transition:background .16s,color .16s,border-color .16s;min-height:38px;font-size:14px;font-weight:550}
+button:hover:not(:disabled){border-color:var(--tea);background:#edf7f1;color:var(--tea)}
+button:disabled{opacity:.42;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #e79249;outline-offset:3px}
+button.on,button[aria-pressed=true]{border-color:var(--tea);background:var(--mint);color:#005548;font-weight:700}
+button.main,.branddot{background:var(--tea);color:#fff;border-color:var(--tea)}button.main:hover:not(:disabled){background:#005047;color:white}
+button.ghost{padding-inline:8px;background:transparent;border-color:transparent}
+button.dot{padding:.3em .75em;font:600 16px var(--mono)}input[type=range]{width:100%;accent-color:var(--tea);cursor:pointer;margin:0;min-width:72px;min-height:30px}
+input[type=text]{min-width:0;width:100%;border:1px solid #b3c5bd;background:white;border-radius:7px;padding:7px 10px;font:17px/1.5 var(--mono)}
+[hidden]{display:none!important}
+kbd,code,.mono{font-family:var(--mono)}code{color:#005c54;font-weight:650;overflow-wrap:anywhere}b{font-weight:700}.orange{color:var(--rust)}.teal{color:var(--tea)}
+#bar{display:flex;align-items:center;justify-content:space-between;padding:12px 0;gap:10px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:.045em}.logo svg{width:36px;height:36px}.brandnote{font-weight:500;letter-spacing:.08em;font-size:13px;color:var(--dim);border-left:1px solid var(--thin);padding-left:14px}
+.wrap{width:min(1140px,95%);margin:0 auto}.row,.controls,.mover{display:flex;align-items:center;gap:.55em;flex-wrap:wrap}.controls{justify-content:center;margin-top:16px}.spread,.mover{justify-content:space-between}
+#nav{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:2px auto 14px}#nav button{border:0;border-radius:3px 3px 0 0;background:transparent;padding:8px 1px;border-bottom:2px solid var(--thin);color:var(--dim);font-weight:500;white-space:nowrap}#nav button.current{background:var(--mint);color:#005447;font-weight:750;border-color:var(--tea)}
+#paper{background:var(--paper);border:1px solid var(--thin);border-radius:17px;padding:clamp(20px,2.3vw,32px) clamp(20px,3.35vw,46px);box-shadow:0 10px 30px #163d3210}
+#head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.tag{font-size:13px;color:var(--tea);font-weight:700;letter-spacing:.1em}.num{font:600 15px/1.5 var(--mono);color:var(--rust)}.tag:before{content:'';display:inline-block;height:1px;width:32px;background:var(--thin);vertical-align:middle;margin:0 10px 4px 0}
+h1{font-family:var(--serif);font-size:clamp(25px,3vw,38px);line-height:1.27;letter-spacing:.01em;font-weight:900}#blurb{margin:9px 0 20px;font-size:clamp(14px,1.35vw,17px);line-height:1.72;color:var(--dim)}
+h2{font-size:19px;line-height:1.5}h3{font-size:16px}
+small,.small,.hint{font-size:13px;line-height:1.68;color:var(--dim)}a{color:var(--tea);text-decoration-thickness:1px;text-underline-offset:3px}
+#scene{min-height:240px;display:flex;flex-direction:column;justify-content:center;container-type:inline-size}
+#frame{padding:18px 0;border-block:1px solid var(--thin);margin:2px 0 0}
+#next{font-size:14px}#below{margin-top:18px;color:var(--dim);font-size:14px;line-height:1.8}#below b{color:var(--ink)}
+footer{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;padding:13px 2px 20px;color:var(--dim);flex-wrap:wrap}#mover{margin-top:16px}#page{font:15px var(--mono);color:var(--dim)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}.grid>*{min-width:0}
+.note{padding:14px 18px;border-left:3px solid var(--tea);background:#eef5ed;line-height:1.75;font-size:15px;border-radius:0 9px 9px 0}.note.red{background:#fff1e6;border-color:var(--rust)}
+.center{text-align:center}.stripe{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}.lines{display:grid;gap:10px}.subtle{color:var(--dim)}.dash{margin:14px 0;height:1px;background:var(--thin)}
+.big{font:700 clamp(24px,3.1cqi,38px)/1.25 var(--mono);letter-spacing:.02em}.flex{flex:1}
+.tile{display:inline-flex;position:relative;align-items:center;justify-content:center;line-height:1.2;font-family:var(--mono);background:#eeefe9;padding:6px 3px;border-radius:5px;min-width:1.25em;white-space:nowrap;font-weight:650}
+.mint{color:#005548;background:var(--mint)}.peach{color:#933518;background:var(--peach)}.ink{background:var(--tea);color:white}
+.digits{font:700 clamp(18px,3cqi,32px)/1.22 var(--mono);letter-spacing:.1em;overflow-wrap:anywhere}
+#playline{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;align-items:center;max-height:156px;overflow:auto;padding:6px 0;scrollbar-width:thin}
+#playline .tile{font:600 clamp(15px,2.7cqi,29px)/1.1 var(--mono);min-width:1.27em;padding:6px .15em;overflow-wrap:anywhere;white-space:normal;max-width:100%}
+#playline.long .tile{font-size:clamp(13px,2.05cqi,21px);padding:4px .13em}
+#playline .copied{border-bottom:3px solid var(--tea)}#playline .odd{background:#c4e3df;border-bottom-color:#144b50}#playline .generated{background:#f7efe0}
+#playline .done{background:var(--rust);color:white;padding:.13em .38em}.calc{background:#edf4ef;padding:11px 16px;border-radius:10px;display:flex;justify-content:space-between;gap:14px;align-items:center;font-size:16px}
+.calc .value{font:bold 35px var(--mono);color:var(--rust);min-width:1.35em;text-align:center}.form{display:flex;align-items:center;gap:8px;margin:8px auto;max-width:760px}.form button{flex:none}details{margin:12px 0 0;font-size:14px;color:var(--dim)}summary{cursor:pointer;color:var(--tea);width:fit-content;max-width:100%}summary:hover{text-decoration:underline}details p{margin-top:6px}
+.ten{display:grid;grid-template-columns:repeat(21,minmax(0,1fr));gap:clamp(1px,.32cqi,5px);font:700 clamp(13px,3.3cqi,35px) var(--mono);align-items:center}
+.ten i{font-style:normal;text-align:center;padding:.25em 0;background:var(--mint);color:#004f47;border-radius:4px;line-height:1.1}
+.ten i.off{background:var(--fog);color:#5a6b69}.ten i.hot{background:var(--rust);color:white}.ten i.mask{color:var(--dim);background:repeating-linear-gradient(120deg,#e0e1d9 0 4px,#f4f4ec 4px 7px)}
+.tens{max-width:930px;margin:0 auto 18px;display:grid;gap:6px}.tens .ten:nth-child(2) i{background:#c3e5dc}
+#ringlayout{display:grid;grid-template-columns:minmax(240px,31%) 1fr;gap:20px;align-items:center}#ringlayout>*{min-width:0}
+#ring{width:100%;max-width:285px;display:block;margin:auto;cursor:crosshair;touch-action:pan-y}
+.copypair{width:100%;display:grid;gap:5px;line-height:1;text-align:center}.copypair>div{padding:9px 4px;border-radius:5px;display:flex;justify-content:space-evenly;font:650 clamp(10px,2.2cqi,25px)/1.15 var(--mono)}
+.legend{font-size:14px;color:var(--dim);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.swatch{display:inline-block;width:.74em;height:.74em;border-radius:50%;margin-right:4px;background:var(--tea)}.swatch.two{background:var(--rust)}
+.sectioncap{font-size:13px;letter-spacing:.07em;font-weight:700;color:var(--dim)}.fold,.route{display:grid;grid-template-columns:repeat(6,1fr);align-items:center;gap:6px;max-width:560px;width:100%;margin:0 auto;font-size:clamp(22px,5cqi,42px)}
+.fold .tile,.route .tile{padding-block:.22em}.fold .empty,.route .empty{background:transparent;color:transparent}.fold .question{color:#778781;background:var(--fog)}.fold .match{box-shadow:inset 0 -4px var(--tea)}.fold .diff{box-shadow:inset 0 -4px var(--rust)}
+.route{grid-template-columns:repeat(7,1fr);max-width:630px;gap:5px}.route .track{font:italic 520 78% Georgia,serif;text-align:center;color:#41595e;background:linear-gradient(var(--thin),var(--thin)) no-repeat center/100% 2px}.track span{display:inline-block;background:var(--paper);padding:0 .26em}
+#road{display:grid;gap:10px}.pale{opacity:.37}.mini{font-size:14px}.route .tile{min-width:0}.station{display:inline-flex;justify-content:center;gap:4px;align-items:center;font-family:var(--mono);font-size:clamp(15px,3.4cqi,36px);line-height:1.2}
+.station b{border-radius:5px;padding:.18em .23em}.station .gone{opacity:.52;text-decoration:line-through 2px}
+.unit{display:inline-grid;justify-items:center;gap:9px}.unit+.unit{border-left:1px solid var(--thin);padding-left:2cqi}.among{display:flex;gap:2cqi;align-items:center;justify-content:center;margin:12px auto}.post{font:700 clamp(17px,2.1cqi,23px) var(--mono);letter-spacing:.12em}
+#machine{display:flex;justify-content:center;gap:.42cqi;align-items:center;font-size:clamp(15px,4.6cqi,40px);margin:12px auto}
+#machine .tile{min-width:1.52em}.try{background:transparent;border:1px dashed #8ba09a;color:var(--dim)}.proofline{display:flex;justify-content:center;gap:9px;align-items:center;font:700 clamp(18px,2.8cqi,28px) var(--mono)}
+#cases{display:flex;flex-wrap:wrap;gap:7px}.tests{display:flex;gap:4px;flex-wrap:wrap}
+#mask{font:600 clamp(14px,1.7cqi,18px)/1.95 var(--mono);overflow-wrap:anywhere;letter-spacing:.1em;padding:.5em .7em;border-radius:6px;background:#f0f1ea}
+#mask mark{font:inherit;border-radius:2px;padding-block:2px}.trace{font:600 14px/1.5 var(--mono);color:var(--dim);overflow-wrap:anywhere;word-break:break-all}
+#flow{display:block;width:100%;height:195px;overflow:visible}#steps{display:grid;grid-template-columns: 1fr 1fr;gap:18px}
+.branch{border-left:3px solid var(--tea);padding:4px 0 4px 15px}.branch.b{border-color:var(--rust)}.branch p{font-size:14px;color:var(--dim);margin:3px 0 9px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips button{font-size:13px;padding:.35em .65em;min-height:35px}
+#film{padding:14px 0 8px}#film input{flex:1}#clock{font-size:13px;letter-spacing:.03em}#cap{display:grid;place-items:center;text-align:center;font-size:clamp(16px,2vw,24px);font-weight:600;padding:.55em .8em;background:var(--ink);color:#fffef9;border-radius:10px;line-height:1.55;min-height:3.9em;margin-top:14px}
+#film select{font:14px var(--sans);max-width:210px;background:var(--paper);border:1px solid var(--thin);border-radius:7px;padding:7px}
+body.movie #nav,body.movie #mover,body.movie #bar,body.movie footer,body.movie .noFilm,body.movie #below,body.movie #scene details{display:none}
+body.movie #paper{margin-top:1.2vh}body.movie #scene{min-height:275px}body.movie .wrap{max-width:1220px}
+body.movie.compact #film{position:fixed;z-index:4;top:0;left:0;width:100%;padding:16px;background:var(--cream);opacity:0;transition:opacity .2s}
+body.movie.compact #film:hover,body.movie.compact #film:focus-within{opacity:1}body.movie.compact #paper{border:0;box-shadow:none}body.movie.compact{background:var(--paper)}
+body.movie.compact .wrap{min-height:100vh;display:grid;align-content:center;max-width:1340px}
+body.movie.compact #cap{font-size:clamp(18px,2.1vw,31px);margin-top:20px}
+@media(min-width:920px) and (max-height:790px){#paper{padding-block:19px}#blurb{margin:6px 0 13px}#scene{min-height:211px}#frame{padding:13px 0}.controls,#below,#mover{margin-top:12px}#nav{margin-bottom:10px}#bar{padding:9px 0}#ring{max-width:238px}#film{padding:7px 0}h1{font-size:31px}#cap{min-height:3.3em}body.movie #scene{min-height:231px}}
+@media(max-width:910px){#nav{grid-template-columns:repeat(5,1fr);gap:3px}#nav button{font-size:13px;padding:6px 0;min-height:34px}#scene{min-height:0}
+.grid{grid-template-columns:1fr;gap:14px}#ringlayout{grid-template-columns:minmax(195px,31%) 1fr;gap:14px}.wrap{width:95%}#steps{gap:12px}
+.brandnote{display:none}.stripe{gap:8px}.copypair>div{font-size:1.93cqi}}
+@media(max-width:650px){body{font-size:15px}#bar{font-size:14px;gap:6px}#bar button{font-size:13px;padding:7px 9px}#bar .ghost{display:none}.logo{gap:7px}.logo svg{width:29px;height:29px}
+#paper{border-radius:12px;padding:18px 13px}#blurb{margin:8px 0 14px}#ringlayout,#steps{grid-template-columns:1fr}#ring{max-width:205px}#ringlayout{gap:6px}.row,.controls,.mover{gap:6px}
+#paper button{font-size:13px;padding:.5em .72em}button{min-height:39px}#frame{padding:15px 0}#below{font-size:13px}.calc,.note{font-size:14px;padding:10px 12px}
+.copypair>div{font-size:3.1cqi}.unit+.unit{border:0;padding:0}.station{gap:1px}.station b{padding:.15em .08em}.among{gap:1.4cqi}.unit{padding-bottom:7px;border-bottom:2px solid var(--thin)}.tag{letter-spacing:0}.route{gap:1.4cqi}
+#machine .tile{min-width:1.7em}#mover button{font-size:13px}#film .timebar{flex:1 0 100%}#film select{max-width:156px}#cap{font-size:16px}.tens{gap:4px}.ten i{font-size:3.66cqi;padding-block:.4em;border-radius:2px}.ten{gap:.52cqi}.fold{max-width:335px}#flow{height:170px}
+#film input{width:100px}#film button{font-size:13px;padding:.45em .62em}#below{margin-top:12px}.form input{font-size:16px}.calc .value{font-size:28px}
+}
+body.movie #cases{display:none}body.movie #scene button{pointer-events:none}body.movie #scene .chips button{border-color:transparent;background:#eef2ed;color:var(--ink)}
+body.movie #scene .chips button[aria-pressed=true]{color:var(--tea);background:var(--mint);border-color:var(--tea)}
+#paper #blurb,h1{text-wrap:pretty}
+@media(max-width:650px){#nav button{font-size:12px}.calc{display:grid;grid-template-columns:1fr auto;gap:1px 9px}.calc .flex,.calc #whytrim{grid-column:1/-1}.calc>span{text-align:right}.calc .value{min-width:1em;font-size:24px}body.movie #film{position:sticky;bottom:0;background:var(--cream);padding:8px 4px;z-index:3}body.movie #film:not([hidden]){display:flex}body.movie.compact #film{position:fixed;bottom:auto}body.movie #cap{position:sticky;bottom:138px}body.movie.compact #cap{bottom:4px}body.movie #film select{max-width:120px}body.movie #paper{padding:12px 13px}body.movie #blurb{margin:5px 0 8px;font-size:13px}body.movie #scene{min-height:0}body.movie #scene .note,body.movie #scene .small{font-size:13px}body.movie #frame{padding:10px 0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.division{margin:13px auto 0;max-width:760px}
+.longcalc{display:grid;grid-template-columns:4em repeat(7,minmax(0,1fr));text-align:center;gap:6px;align-items:center;margin-block:10px;font:600 clamp(15px,3.1cqi,27px)/1.5 var(--mono)}
+.longcalc span{border-radius:6px;padding:.12em 0}.longcalc small{font:500 clamp(12px,2cqi,16px)/1.45 var(--sans);color:var(--dim);text-align:left}.longcalc span.loop{background:var(--peach);color:#a73c19}
+.traceval{font:600 clamp(16px,3.4cqi,30px)/1.5 var(--mono);text-align:center;letter-spacing:.02em;color:var(--ink)}
+.division .controls{margin-block:12px}details p{max-width:78ch}
+#readout{line-height:1.75;min-height:3em}.explainGrid{max-width:55em;margin:4px auto}
+@media(max-width:520px){.longcalc{gap:3px;grid-template-columns:3.3em repeat(7,minmax(0,1fr))}.division{margin-top:7px}.longcalc small{font-size:12px}.longcalc span{border-radius:3px}}
+.aftercalc{max-width:830px;margin:12px auto}.afterrow{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(3px,1cqi,9px);margin:12px auto 20px;font:600 clamp(14px,3cqi,28px)/1.4 var(--mono);text-align:center}
+.afterrow span,.afterrow b{display:block}.afterrow span{font-size:clamp(12px,1.65cqi,18px);margin:0 0 6px;color:var(--dim)}.afterrow b{border-radius:6px;padding:.31em 0}
+@media(max-width:650px){
+ body.movie #film:not([hidden]){display:grid;grid-template-columns:1fr auto;gap:5px;align-items:center;padding:6px 2px}
+ body.movie #film .row:first-child{grid-column:1/-1;justify-content:space-between}body.movie #film .row{flex-wrap:nowrap;gap:4px}
+ body.movie #film .row button{padding:5px 9px;min-height:33px}body.movie #film .timebar{min-width:0}body.movie #film input[type=range]{min-width:50px}body.movie #film #clock{font-size:11px}
+ body.movie #cap{position:static;min-height:0;margin-top:8px;padding:.45em .55em;font-size:15px}body.movie #ring{max-width:min(19vh,160px)}
+ body.movie #ringlayout #how{display:none}body.movie #steps .branch{padding:0 0 0 10px}body.movie #steps .branch p{margin:2px 0 4px;font-size:13px}
+ body.movie #steps .branch h2{font-size:16px}body.movie #steps .chips{gap:4px}body.movie #steps .chips button{font-size:12px;min-height:24px;padding:2px 5px}
+ body.movie #scene .note,body.movie #scene .small{line-height:1.55}body.movie #mask{line-height:1.63;font-size:13px}
+ body.movie .trace{font-size:13px}body.movie.compact #cap{font-size:17px;margin-top:8px}body.movie #paper{margin-top:6px}
+}
+@media(max-width:380px){body.movie #film .row button{padding-inline:6px}body.movie #film select{max-width:115px}}
+#nav{grid-template-columns:repeat(12,minmax(0,1fr))}
+#nav button:nth-child(2),#nav button:nth-child(12){font-weight:700;color:var(--tea)}
+#nav button.current{border-bottom-color:var(--tea);color:var(--tea)}
+.duet{font-variant-numeric:tabular-nums}.headrow{gap:.5em;margin-bottom:8px}.tick{font:600 15px var(--mono);color:var(--rust)}.keyLegend{font-size:14px;color:var(--dim)}
+.keyLegend i,.keyLegend em{display:inline-block;width:13px;height:13px;border-radius:3px;background:#e3e8e2;margin:0 6px 0 0;vertical-align:-1px}
+.keyLegend em{margin-left:16px;background:#a6ddcb;border-left:2px solid var(--tea)}
+.duGrid,.mergeBoard,.waitRail{max-width:860px;margin:6px auto 12px}
+.duLegend{display:flex;gap:10px;align-items:baseline;justify-content:space-between;font-size:15px;line-height:1.65}
+.duLegend span{font-size:13px;color:var(--dim)}
+.duLegend strong{color:var(--rust)}
+.duLine,.mergeLine{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:clamp(2px,.52cqi,6px);align-items:center;text-align:center;font:650 clamp(15px,4.6cqi,32px)/1.2 var(--mono);margin:8px auto 10px}
+.duLine>span{display:grid;place-items:center;background:#e8ece6;border-radius:7px;min-width:0;height:1.7em;position:relative}
+.duLine>span.after{color:#005c50;background:#c9eade}
+.duLine>span.noCell{background:transparent;outline:1px dashed #d2dad1;outline-offset:-1px}
+.duLine>span.wall:before{content:"";position:absolute;left:clamp(-5px,-.43cqi,-2px);top:-.08em;bottom:-.08em;width:2px;background:#107f6b;border-radius:2px}
+.duLine .repeat:after{content:"";position:absolute;height:4px;background:#18866c;bottom:-4px;left:-.31cqi;right:-.31cqi}
+.duLine .r2:after{background:#d4703b}
+.duLine .capL:after{left:0;border-radius:4px 0 0 4px}.duLine .capR:after{right:0;border-radius:0 4px 4px 0}
+.duLine>span.toward{color:var(--dim);background:transparent}
+.duLine>span.duOut{color:#006453;background:#e3f1ed;border:1px solid #96cabc}
+.duLine>span.duOut.hit{background:var(--tea);color:white}
+.duLine>span.covered{background:repeating-linear-gradient(135deg,#c7d5ce,#c7d5ce 5px,#dbe3db 5px,#dbe3db 10px);color:#738483}
+.duDesc{font-size:14px;line-height:1.6;color:var(--dim);text-align:right}
+.compareLine+.compareLine{margin-top:5px}
+.scrubRow{max-width:860px;margin:10px auto 0}.scrubRow button{padding:4px 9px}.scrubRow input{flex-basis:120px}
+#duNote,#alignExplanation{margin-top:14px}
+.duExample{max-width:500px;display:grid;grid-template-columns:5em auto;gap:.4em;margin:auto;padding:8px 0;border-bottom:1px solid var(--thin);align-items:center}
+.duExample code{line-height:1.6}
+.duToggle{display:flex;gap:5px;flex-wrap:wrap}
+.rail{display:grid;grid-template-columns:repeat(59,minmax(0,1fr));height:27px;gap:clamp(1px,.22cqi,3px);margin:16px 0}
+.rail i{background:#e8eee8;border-radius:3px}.rail .written{background:#78c5ac}
+.rail i.arrived{background:var(--rust);font:600 20px/34px var(--mono);color:white;width:26px;margin:-4px 0 -4px calc(50% - 13px);height:35px;text-align:center;position:relative;z-index:1}
+.waitRail{padding:0 12px;margin:21px auto}.lane{margin:14px 0 24px;padding:0 12px;overflow:hidden}
+.lane .duLegend{margin-bottom:17px}
+.paired{display:grid;grid-template-columns:144px minmax(0,1fr);align-items:center;gap:15px}
+.paired .duLegend{display:grid;gap:1px}
+.mergeLine{width:100%;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(3px,1cqi,10px);margin:5px 0;font-size:clamp(18px,4.5cqi,33px)}
+.mergeLine span b{display:block;line-height:1.5;border-radius:5px}
+.mergeLine span small{font:500 clamp(11px,1.5cqi,16px)/1.55 var(--mono);display:block;color:#516a68;margin-bottom:3px}
+.mergeLine .current small{font-weight:800;color:var(--rust)}
+.mergeLine .current b{outline:2px solid var(--rust);outline-offset:-1px}
+.mergeLine b.empty{background:#edf0e9;color:#9daeab}
+.forkMini{display:grid;gap:13px;grid-template-columns:1fr 1fr;margin:0 0 10px}
+.forkMini button{text-align:left;padding:11px 16px}
+.forkMini b{display:block;color:var(--tea);margin-bottom:6px}
+.forkMini button+button b{color:var(--rust)}
+#rotateTape{font-size:clamp(16px,3.2cqi,28px);margin:15px auto}
+#playline .tile.wall{margin-left:7px}
+#playline .tile.wall:before{content:"";height:90%;border-left:3px solid var(--tea);position:absolute;left:-7px}
+#powerHint{padding:6px 0 0;color:var(--dim);font-size:14px;text-align:center;overflow-wrap:anywhere}
+#playline .generated{color:#006555}
+#playline .copied.odd{background:#ffe3d0;color:#8a391c}
+#altFold{margin:0 0 9px}
+#scene .fold .tile{min-width:0}
+#recordMsg{margin-top:10px}
+@media(max-width:940px){#nav{grid-template-columns:repeat(6,minmax(0,1fr))}.duLegend{font-size:14px}}
+@media(max-width:660px){.paired{display:block}.paired .duLegend{display:flex}.duLegend span{font-size:12px}.paired+.paired{margin-top:14px}.waitRail{padding:0;margin:18px auto}.rail i.arrived{width:21px;margin-left:calc(50% - 10px)}.forkMini{grid-template-columns:1fr}.duet .controls{gap:6px}.duet .controls button,.duToggle button{font-size:13px;padding:6px 9px}.duLine>span{border-radius:4px}.duDesc,.tick,.keyLegend{font-size:12px}#pres{gap:6px}#pres button{padding:.3em .53em;font-size:13px;min-height:32px}#below{margin-top:12px}.mergeLine span small{font-size:12px}.mergeLine .current b{outline-width:2px}.duExample{font-size:13px;grid-template-columns:4.2em auto}.scrubRow input{flex-basis:80px}.headrow{margin-bottom:10px}}
+@media(max-width:480px){#nav{grid-template-columns:repeat(4,minmax(0,1fr))}#nav button{min-height:29px;padding:4px 0}#nav{margin:0 auto 10px}.duLine{font-size:4.3cqi}#bar .logo{letter-spacing:0}.keyLegend em{margin-left:6px}.headrow .tick{font-size:12px}#duStep{margin-left:auto}#scene #duNote,#alignExplanation{padding:11px;font-size:14px}.waitRail .small{font-size:11px}#pres button{font-size:12px}.duet #restartD{font-size:12px}.duGrid{margin-bottom:8px}#scene .duet{padding-top:10px}}
+@media(max-width:370px){.duet .controls button{font-size:12px;padding:5px 6px}.duExample{font-size:12px}.waitRail .duLegend{font-size:13px}.duLegend span{flex-shrink:1}.duLegend b{min-width:4em}.waitRail .small span:nth-child(2){max-width:55%;text-align:center}}
+@media(prefers-reduced-motion:no-preference){.duOut.hit,.mergeLine .current b{animation:land .25s ease-out both}}
+@keyframes land{from{transform:translateY(-3px);opacity:.72}to{transform:translateY(0);opacity:1}}
+
+</style></head>
+<body><div class="wrap">
+<header id="bar"><div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#006c60"/><path d="M8 29V11h5v18zm9 0V11h5v18z" fill="#d5ede4"/><path d="M26 29V11h5v18z" fill="#ffb891"/></svg>卷曲数猜想<span class="brandnote">纸带实验室　/　R3</span></div>
+<div class="row"><button class="ghost" id="goTree">证明树 ↗</button></div></header>
+<nav id="nav" aria-label="实验章节"></nav>
+<main><article id="paper"><div id="head"><span class="num" id="idx"></span><span class="tag" id="tag"></span></div><h1 id="title"></h1><p id="blurb"></p><div id="scene"></div><div id="below"></div>
+<div id="cap" hidden></div></article></main>
+<div class="mover" id="mover"><button id="prev">← 上一节</button><span id="page"></span><button id="next" class="main"></button></div>
+<footer><span>@Qwert-ly　·　<a href="article.zh-CN.html" style="color:inherit">阅读中文讲解 ↗</a></span><span>← → 切换章节　·　无需联网</span></footer>
+</div><script>
+'use strict';
+const $=id=>document.getElementById(id);
+const credits='原 R3 树用 Lean 4.33.1，含 4 个归约和 11 个叶证明。';
+const text=(id,s)=>$(id).textContent=s;
+const html=(id,s)=>$(id).innerHTML=s;
+const on=(id,fn)=>$(id).onclick=fn;
+const scene=(s)=>html('scene',s);
+const getButtons=(ls,key,active)=>ls.map(([v,label])=>`<button type="button" data-${key}="${v}" aria-pressed="${v===active}">${label}</button>`).join('');
+function bind(key,fn){document.querySelectorAll('[data-'+key+']').forEach(b=>b.onclick=()=>fn(b.dataset[key]))}
+const limit=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+const tile=(s,c='')=>`<span class="tile ${c}">${s}</span>`;
+const pad=n=>String(n).padStart(2,'0');
+let chapter=0,film=false,auto=null,playing=false;
+const pages=[
+["接龙","起点和规则","末尾多添一个 3，为什么多等 58 笔？","七格开局 2322232，第一笔就写 1。多添一个 3，要写到第 59 笔。先拿 2323 练手，每添一笔，括号都可以重画。","<b>只算紧贴最右端的重复。</b> 每份至少一格。试遍所有长度，取份数最大的分法。若有并列，纸带上标出其中最短的一份及其副本。<br>试完短局，再点“第 5 笔”，看看开头的四格怎样改变结果。"],
+["第 5 笔","同样的四笔，两种结果","前四笔都是 2223，第五笔呢？","把 2323 和 23222323 靠右对齐。竖线左边是我们给的开局，右边是接龙已经写下的数。试着遮住八格局开头的四格。","竖线只区分谁写的数。<b>寻找重复时可以跨过竖线。</b> 写下一个 3 挡住了三个 2，但更长的重复可能还在。"],
+['第 56 笔','纸带的记忆','最左边那一格，还影响下一笔吗？','从 23222323 出发，接着写 55 笔。把纸上的 63 个数字每 21 位排成一行，试试拿开手指，再遮回去。','<b>3 像一张收据，2 像一道禁令。</b> 只检查规则写下的数。写 3 要找到三份相同的块，写 2 就排除了所有紧挨着它的三连。两段历史的末尾有 h 位相同，下一笔分别是 2 和 3，支持 3 的一份长 p 位，就得有 <b>3p &gt; h</b>。这里恰好多一格。'],
+['圆环','平方和立方','处处都能凑成对，谁写下了这个 3？','两份相同的块叫平方，三份叫立方。点圆环或拖动滑块，看看切口左边的平方，再看右边紧接着写了几。','任意切口都能找到平方，可单份短于一圈的立方一个也没有。如果把整圈重复三遍，每个 2 前面也会有立方。这个人工圆环说明了只看平方的局限。证明里用的圆另有条件。'],
+["硬块","搬得动的路标","为什么 322 会跨缝，332 却能整块搬走？","假设有个平方在路标末尾结束。把最后一格向左平移一份，看看两格能否对上。先试 322，再把中间那个 2 换成 3。","<b>硬块</b>的意思是，任何在它末端收尾的平方，单份长度都足以装下整个路标。往左平移一份，前一份末尾就会出现完全相同的路标。"],
+['车站','总长度最大的路标对','离 C 还剩几个 A？','选两个反复出现、以 2 结尾、彼此不重叠的硬块 A 和 C，要求总长度最大。从不同的 A 出发，走到后面第一个 C，看看哪几段路相同。','整趟路本身也是硬块。否则把终点 C 左移一份，就会提前遇到 C，或撞上 A。两趟同向的路如果相交，只能在同一个 C 结束。若靠右对不齐，它们自己就是一对总长度更大的不相交硬块，和最初的选择矛盾。所以短路程是长路程的末段。u、v、w 各代表一段固定的数字。'],
+['H1 剪短','H1 · 两次 C 之间都有 A','把多出来的两个 A 遮住','H1 要排除一串能无限延续的计数。相邻两次 C 之间有几个 A，就记几。上面是计数，下面是站名。三组的第一趟分别经过 4 个、2 个、2 个 A。','把每道分界线都挪到下一个 A 的末位 2 之前，剪去多余的开头，三组原始数字就完全相同。紧跟着却要写 2。由此得到一条规则，凡是 <b>s X | a X | a X</b> 这样的三组，都要满足 <b>s &lt; a</b>。X 是三处相同的一串计数，也可以为空。'],
+['第 11 位','H1 · 两种计数','第十一位，填 1 还是填 2？','这一行的 1 和 2 都表示两个 C 之间有几个 A。每添一位，都要检查末尾三组 s X | a X | a X 是否满足 s < a。','换个开头也可以试。只用两种计数时，长度 10 有三条合法记录，长度 11 已经一条也没有了。一般情形还要考虑更多种计数，证明树左边的七项处理这个问题。'],
+['H2 留换','H2 · 两种站都可以连着出现','下一站会留在本站，还是换去另一站？','AA 和 CC 都反复出现。把“留”和“换”展开成原始数字，第一次分岔时写 2 的排在写 3 的前面，称为优先路线。“优先”只表示排序，实际的下一笔由整条纸带唯一决定。','两站都优先留、都优先换，或者一留一换。最后一种按后续走法再分两支。65 趟的筛选只用于两站都优先换、且两类站都最多连着出现两次的情形。图中标出两段不相容的站名，另有引理证明它们对应一对更长的硬块。'],
+['跨线','H2 · 一留一换中的一段计数','一条竖线能穿过几支箭头？','箭头从旧记录指向使用它的决定。从编号 2 开始，每个决定占用一个不晚于自己、且不能共用的来源。拖动竖线，再试着加一层。','每把线往右移一格，就多一个来源，也多一个需要来源的决定，所以始终最多剩两个。图中只画出选中的箭头。三层是为了展示矛盾。下面可以展开看，为什么会推出三层。'],
+['证明树','R3 · 两种安排','两座车站，十一个证明分支','假设一直写不出 1。证明先处理早期的数字和 2 的间隔，再用圆周递降找到路标的长度上界。选出总长最大的路标对后，按车站能否连着出现分成两种情形。','<b>结论</b>　两类安排都被排除，所以从任何非空的有限整数串出发，规则最终都会写出 1。每写出一个 1，都可以把整张纸带当作新的起点。这样，1 会出现无穷多次。'],
+["两局相遇","第 59 笔以后","两局相差 58 笔，后来写了什么？","这次遇到 1 也不停笔。用七格和八格两种开局，分别算到第一个 1。把这两个 1 对齐，再和只放一个 1 开始的 Gijswijt 数列比较。","<b>两局的开局里都没有 1。</b> 从规则写下的第一个 1 起，余下的每一项都和 Gijswijt 数列对得上。上面最多对照 220 项，所有项都一致的理由见上面的推导。"]
+];
+function stopRun(){clearInterval(auto);auto=null}
+function show(n,opt={}){
+ stopRun();chapter=n;const [name,tag,title,info,more]=pages[n];text('idx',pad(n+1)+' / '+pages.length);text('tag',tag);text('title',title);text('blurb',info);html('below',more);
+ document.querySelectorAll('#nav button').forEach((b,i)=>{b.classList.toggle('current',i===n);if(i===n)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ text('page',pad(n+1)+' / '+pages.length);$('prev').disabled=n===0;text('next',n===pages.length-1?'回到开头 ↺':pages[n+1][0]+' →');
+ [game,forkDemo,remember,ring,fold,roads,trim,order,choice,flow,tree,arrival][n](opt);extraLessons(n);
+}
+function go(n){show(n);history.replaceState(null,'','#p'+(n+1));window.scrollTo(0,0)}
+html('nav',pages.map((a,i)=>`<button data-go="${i}">${a[0]}</button>`).join(''));bind('go',v=>go(+v));on('prev',()=>go(Math.max(0,chapter-1)));on('next',()=>go((chapter+1)%pages.length));on('goTree',()=>go(10));
+
+function parseSeed(t){
+ const s=t.trim().replaceAll("，",",");
+ if(s.length>1600)throw Error('输入过长。');
+ const bracket=/^\[.+\]$/.test(s),v=bracket?s.slice(1,-1).trim():s;
+ if(!/^[+-]?\d+(?:(?:\s*,\s*|\s+)[+-]?\d+)*$/.test(v))throw Error('请输入非空整数串。多位数之间用空格或逗号分隔。');
+ const a=(!bracket&&/^\d+$/.test(v))?Array.from(v):v.split(/[,\s]+/);
+ if(a.length>64||a.some(x=>x.replace(/^[-+]/,'').length>24))throw Error('演示上限为 64 项，每项至多 24 位。');
+ return a.map(x=>String(BigInt(x)));
+}
+function ending(a){
+ let d=1,k=1,n=a.length;
+ for(let q=1;q*2<=n;q++){
+  let i=n-q;
+  while(i>0 && a[i-1]===a[i+q-1])i--;
+  let r=Math.floor((n-i)/q);
+  if(r>k){k=r;d=q}
+ }
+ return {k,d,start:n-k*d}
+}
+function run(seed,max=240){
+ const a=seed.slice(),out=[];
+ for(let step=0;step<=max;step++){
+  const rec=ending(a);out.push({...rec,a:a.slice()});
+  if(rec.k===1)break;
+  a.push(String(rec.k));
+ }
+ return out
+}
+const longDemo=run(parseSeed('23222323')), tape=longDemo[55].a.join('');
+const presets=[['2323','练手 · 2323'],['2322232','七格 · 2322232'],['23222323','八格 · 23222323'],['232223222322','两份还是三份？']];
+function game(o){
+ let raw=o.seed||'2323',seed=parseSeed(raw),list=run(seed),s=o.s||0;
+ scene(`<div class="noFilm"><div class="stripe" id="pres"></div><form class="form" id="entry"><input maxlength="1600" aria-label="整数起点" id="input" type="text" spellcheck="false" autocomplete="off"><button type="submit">换起点</button></form><div class="small center" id="format">连写按单个数字读。每格一个整数，多位数用空格分开，单独一个 23 写成 [23]。上限 64 格、240 笔。</div><div id="err" role="alert" class="orange center"></div></div>
+ <div id="frame" style="margin-top:12px"><div class="row spread"><b id="step"></b><span class="small" id="size"></span></div><div class="center small" id="playerLegend">开局由你设定　│　右边由规则续写</div><div id="playline"></div><div class="calc"><div class="flex"><b id="explain"></b><div class="small" id="block"></div></div><span id="what"></span><strong class="value" id="output"></strong></div><div id="powerHint"></div></div>
+ <div class="noFilm"><div class="row" style="margin-top:8px"><span class="small">起点</span><input type="range" min="0" id="scrub" class="flex" aria-label="已写笔数"><span id="last" class="small"></span></div>
+ <div class="controls" style="margin-top:6px"><button id="back">退一笔</button><button id="forward" class="main">写一笔</button><button id="run">自动接龙</button><button id="finish">到首次 1</button></div></div>`)
+ function draw(){
+  const done=s===list.length,rec=list[done?s-1:s],{k,d,start,a}=rec;
+  const cap=list.at(-1).k!==1,total=cap?list.length-1:list.length;
+  html('pres',getButtons(presets,'seed',raw));bind('seed',init);
+  $('playline').classList.toggle('long',a.length>=20)
+  html('playline',a.map((v,i)=>tile(v,(i===seed.length?'wall ':'')+(!done&&k>1&&i>=start?('copied mint'+(Math.floor((i-start)/d)%2?' odd':'')):i>=seed.length?'generated':''))).join('')+(done?tile('1',a.length===seed.length?'done wall':'done'):''));
+  $('playline').scrollTop=$('playline').scrollHeight;
+  const candidates=powers(a);
+  text('powerHint',!done&&candidates.length>1?'能凑出重复的分法　'+candidates.slice(0,4).map(e=>e.d+' 格 × '+e.k+' 份').join('　·　')+(candidates.length>4?'　…':'')+'　取最多的 '+k+' 份。':'');
+  $('powerHint').hidden=!$('powerHint').textContent;
+  text('step',done?'第 '+s+' 笔写出 1':'第 '+(s+1)+' 笔前');
+  text('size','起点 '+seed.length+' 项　·　已写 '+s+' 笔　·　共 '+(a.length+Number(done))+' 项');
+  text('explain',done?'等待长度为 '+(s-1):k===1?'没有任何一块在末尾连着出现两次':k+' 份相同的块，每份 '+d+' 项');
+  text('block',done?'等待长度不含最后的 1。':s===total&&cap?'已到演示上限，下一个数由当前纸带计算。':k===1?'最后一个数本身也算一份。':'重复块为 '+a.slice(-d).join(a.some(x=>x.length>1)?' · ':''));
+  $('block').style.overflowWrap='anywhere';text('what',done?'刚写下':'下一笔');text('output',k);
+  $('scrub').max=total;$('scrub').value=s;text('last',total+' 笔');text('finish',cap?'到上限':'到首次 1');
+  $('forward').disabled=$('run').disabled=$('finish').disabled=s>=total;$('back').disabled=s===0;
+  if(s>=total)stopRun();text('run',auto?'暂停':'自动接龙')
+ }
+ function init(v){
+  try{let a=parseSeed(v);stopRun();raw=v.trim();seed=a;list=run(seed);s=0;$('input').value=raw;text('err','');draw()}
+  catch(e){text('err',e.message)}
+ }
+ $('input').value=raw;$('entry').onsubmit=e=>{e.preventDefault();init($('input').value)};
+ $('scrub').oninput=e=>{stopRun();s=+e.target.value;draw()};
+ on('back',()=>{stopRun();s--;draw()});on('forward',()=>{stopRun();s++;draw()});on('finish',()=>{stopRun();s=+$('scrub').max;draw()});
+ on('run',()=>{if(auto)stopRun();else auto=setInterval(()=>{s++;draw()},list.length>16?215:730);draw()});
+ draw();
+}
+function division(host,step){
+ const node=$(host);
+ node.classList.add('division');
+ node.innerHTML='<div id="quot" class="traceval"></div><div class="longcalc" id="remtable"></div><div id="readout" class="note" aria-live="polite"></div><div class="controls noFilm"><button id="resetDiv">重新算</button><button class="main" id="nextDiv">再算一位</button><button id="repeatDiv">看第二轮</button></div>';
+ function draw(){
+  const rem=[1],q=[];
+  for(let k=0;k<step;k++){
+   const t=10*rem[k];q.push(Math.floor(t/7));rem.push(t%7)
+  }
+  const start=step>6?6:0;
+  text('quot','1 ÷ 7 = 0.'+q.join('')+'…');
+  let row='<small>余数</small>',lower='<small>下一位</small>';
+  for(let i=0;i<7;i++){
+   const v=rem[start+i],a=q[start+i];
+   row+='<span class="'+(v===undefined?'':v===1?'loop':'mint')+'">'+(v??'·')+'</span>';
+   lower+='<span class="'+(a===undefined?'':'teal')+'">'+(a??'')+'</span>'
+  }
+  html('remtable',row+lower);
+  const t=step?rem[step-1]*10:0;
+  text('readout',step===0?'先从余数 1 开始。在它后面添一个 0，再除以 7。':step%6===0?(step===6?'余数回到了 1。下一步和开头一样，又要用 10 除以 7。':'第二轮的余数和商逐项相同。只要知道余数，就能接着算下去。'):(t+' ÷ 7，商 '+q[step-1]+'，余 '+rem[step]+'。下一步用 '+(rem[step]*10)+' 除以 7。'));
+  $('nextDiv').disabled=step>=12;$('repeatDiv').disabled=step===12;$('resetDiv').disabled=!step;
+ }
+ on('nextDiv',()=>{step=Math.min(12,step+1);draw()});on('resetDiv',()=>{step=0;draw()});on('repeatDiv',()=>{step=12;draw()});draw()
+}
+function remember(o){
+ let full=o.full??false;
+ scene(`<div id="frame"><div class="tens" id="tens"></div><div class="calc"><div class="flex"><b id="copies"></b><div class="small" id="hdesc"></div></div><span>下一笔</span><span id="answer" class="value"></span></div></div><div class="controls noFilm" id="scope"></div>`);
+ function draw(){
+  const r=ending(Array.from(tape.slice(full?0:1)));
+  html('tens',[0,1,2].map(i=>'<div class="ten">'+Array.from(tape.slice(i*21,i*21+21),(x,j)=>`<i class="${i===0&&j===0?(full?'hot':'mask'):(!full&&i===0?'off':'')}">${i===0&&j===0&&!full?'?':x}</i>`).join('')+'</div>').join(''))
+  text('copies',full?'63 位齐了。三行，每行 21 位。':'只看后 62 位。最下面两行相同。');
+  text('hdesc',full?'只有周期 21 能凑成三份。最左边的 2 不能少。':'每份取 1、3 或 21 格，都能凑出两份。没有一种能凑出三份。');
+  text('answer',r.k);html('scope',getButtons([['off','遮住最左边'],['on','拿开手指']],'scope',full?'on':'off'));bind('scope',v=>{full=v==='on';draw()})
+ }
+ draw()
+ if(film)return;
+ $('scene').insertAdjacentHTML('beforeend','<details id="cutOld"><summary>再试一题　什么时候能剪掉开头？</summary><p>从 4242 开始。假设 4 以后不再出现，试着剪掉最后一个 4 和它左边的数字，只保留绿色部分。</p><div class="controls" id="ages"></div><div class="stripe" id="oldStrip" style="margin:12px 0"></div><div class="note" id="oldResult" aria-live="polite"></div></details><details id="quotient"><summary>算一遍 1 ÷ 7，看看只记住余数会怎样</summary><div id="divisionPanel"></div><p>余数相同，接下来的商就相同。如果只看固定长度的末尾就能接龙，相同的末尾也会带来相同的下一笔。纸带一直写下去，可用数字有限，末尾迟早会重复。每多绕一圈，末尾就多了一份相同的块，最终会超过起点里的所有数。</p></details>');
+ division('divisionPanel',0);
+ function compare(age){
+  const suffix='2'.repeat(age+1),src='424'+suffix;
+  const left=ending(Array.from(src)).k,right=ending(Array.from(suffix)).k;
+  html('ages',getButtons([[0,'现在剪'],[1,'写一笔再剪'],[2,'写两笔再剪']],'age',age));bind('age',v=>compare(+v));
+  html('oldStrip',Array.from(src,(v,i)=>tile(v,i<3?'peach':'mint')).join(''));
+  html('oldResult','<b>保留全部写 '+left+'，只留绿色部分写 '+right+'。</b> '+['两份 42 只剩一个 2，这一剪改变了答案。','这一笔碰巧相同。绿色部分只有两位，还不到整条纸带的一半。','绿色部分已经占了一半。任何末尾重复的最后一份都在绿色区，不含 4，前几份也不能含 4。只要 4 不再出现，这条分界线就一直安全。'][age]);
+ }
+ compare(0)
+}
+const H=['0121021201210','1202102012021','2010210120102'];
+const pieces=['32233223223322322323223322322332232232322332232','2323223322323223322322323223322322332232232322332232','32233223223322322323223322322323223322323223322322323223322322332232232322332232'];
+const lap=Array.from(H.join(''),x=>pieces[+x]).join(''),L=lap.length,around=lap.repeat(4);
+function sq(i){let end=2*L+i;for(let j=1;j<L;j++)if(around.slice(end-j,end)===around.slice(end-2*j,end-j))return j;return 0}
+const periods=Array.from({length:L},(_,i)=>sq(i)),worst=periods.indexOf(Math.max(...periods));
+function cubes(){
+ for(let p=1;p<L;p++){
+  let streak=0;
+  for(let i=0;i<L+2*p-1;i++){
+   streak=around[i]===around[i+p]?streak+1:0;
+   if(streak===2*p)return true;
+  }
+ }
+ return false
+}
+let cubeResult;
+function ring(o){
+ let cut=o.seam===true?0:worst;
+ if(cubeResult===undefined)cubeResult=cubes();
+ scene(`<div id="frame"><div id="ringlayout"><canvas id="ring" width="800" height="800" role="img" aria-label="由 2327 个 2 和 3 组成的圆环，橙点标出切口"></canvas><div class="lines">
+ <div class="row spread"><b id="pos"></b><div class="legend"><span><i class="swatch"></i>2</span><span><i class="swatch two"></i>3</span></div></div>
+ <div class="copypair" id="pair"></div><div class="calc"><div class="flex"><b id="reason"></b><div class="small" id="how"></div></div><span>切口右边</span><strong class="value" id="right"></strong></div>
+ <div id="result" class="small"></div>
+ <div class="noFilm"><div class="row"><button class="dot" id="minus" aria-label="前一格">−</button><input type="range" aria-label="圆环上的切口" id="cut" class="flex" min="0" max="${L-1}"><button class="dot" id="plus" aria-label="后一格">+</button></div>
+ <div class="controls" style="margin-top:6px"><button id="worst">看需要 28 位的切口</button><button id="seam">看接缝前后</button><button id="scan">重查全环</button></div></div>
+ </div></div></div>`);
+ const el=$('ring'),c=el.getContext('2d');
+ function draw(){
+  cut=(cut+L)%L;const d=periods[cut],end=2*L+cut,w=around.slice(end-d,end),u=around.slice(end-2*d,end-d);
+  $('cut').value=cut;text('pos','第 '+(cut+1)+' 位之前　·　每份 '+d+' 位');
+  html('pair',[u,w].map((s,i)=>'<div class="'+(i?'peach':'mint')+'">'+Array.from(s,k=>'<span>'+k+'</span>').join('')+'</div>').join(''));
+  text('right',lap[cut]);text('reason',lap[cut]==='3'?'这个 3 还缺一份。':'这里有两份，找不到短周期的三份。');
+  text('how','两行分别是前后两份，保留纸带上的原顺序。只检查单份短于一圈的重复。');
+  text('result','全部 '+periods.filter(Boolean).length+' 个切口都有平方。逐个切口取最短的平方，单份最长为 '+Math.max(...periods)+'。'+(cubeResult?'发现短周期立方。':'周期 1 至 '+(L-1)+' 的立方共 0 个。'));
+  c.clearRect(0,0,800,800);c.save();c.translate(400,400);const angle=i=>2*Math.PI*i/L-Math.PI/2;
+  c.fillStyle='#f4f4ec';c.beginPath();c.arc(0,0,320,0,2*Math.PI);c.fill();
+  for(let j=0;j<L;j++){
+   c.strokeStyle=lap[j]==='2'?'#006c60':'#cc6240';c.lineWidth=1.15;
+   const a=angle(j+.5),r=lap[j]==='2'?286:253;
+   c.beginPath();c.moveTo(r*Math.cos(a),r*Math.sin(a));c.lineTo(335*Math.cos(a),335*Math.sin(a));c.stroke()
+  }
+  for(const [i,col] of [[-2,'#006c60'],[-1,'#be4929']]){
+   c.beginPath();c.arc(0,0,355,angle(cut+i*d),angle(cut+(i+1)*d));c.strokeStyle=col;c.lineWidth=19;c.stroke()
+  }
+  c.save();c.rotate(angle(cut));c.fillStyle='#b54422';c.beginPath();c.moveTo(321,0);c.lineTo(380,-20);c.lineTo(380,20);c.closePath();c.fill();c.beginPath();c.arc(382,0,15,0,2*Math.PI);c.fill();c.restore();
+  c.textAlign='center';c.fillStyle='#142f35';c.font='bold 120px Consolas,monospace';c.fillText('2,327',0,18);
+  c.fillStyle='#506365';c.font='500 40px Microsoft YaHei,sans-serif';c.fillText('位数字 · 一圈',0,90);c.restore();
+ }
+ on('minus',()=>{cut--;draw()});on('plus',()=>{cut++;draw()});on('seam',()=>{cut=0;draw()});on('worst',()=>{cut=worst;draw()});$('cut').oninput=e=>{cut=+e.target.value;draw()};
+ el.onclick=e=>{if(film)return;const r=el.getBoundingClientRect();cut=Math.round((Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)+Math.PI/2)*L/(Math.PI*2));draw()};
+ on('scan',()=>{cubeResult=cubes();periods.forEach((v,i)=>periods[i]=sq(i));draw();text('result','复查完成。'+$('result').textContent)});draw()
+}
+function fold(o){
+ let d=o.d||1,marker='322';
+ scene(`<div class="controls" id="altFold"></div><div id="frame" class="grid"><div class="lines"><div class="fold" id="word"></div><div class="center small" id="linecap"></div><div class="fold" id="compare"></div></div><div class="lines"><h2 id="foldTitle"></h2><div class="note" id="foldNote"></div><span class="small">问号代表未知数字。试一试最短的两种长度，看已知部分是否冲突。</span></div></div><div id="trylen" class="controls noFilm"></div>`);
+ function draw(){
+  html('altFold',getButtons([['322','先看 322'],['332','换成 332']],'marker',marker));
+  bind('marker',v=>{marker=v;d=1;draw()});
+  const a=d===3?marker+marker:'???'+marker,j=5-d;
+  html('word',Array.from(a,(v,i)=>tile(v,i<6-2*d?'question':i<6-d?'mint':'peach')).join(''));
+  html('compare',Array.from(a,(v,i)=>tile(v,d===3?(i<3?'mint match':'peach match'):(i===j||i===5?'peach diff':'question'))).join(''));
+  text('linecap',d===3?'前一份 332　│　后一份 332':'从末位向左平移 '+d+' 格，再比较这两个数');
+  text('foldTitle',d===3?'一份至少 3 位，路标被完整复制。':'假设一份只有 '+d+' 位');
+  text('foldNote',d===3?'332 | 332 是一个可行的平方。若单份更长，最后三位仍会出现在前一份的末尾。':'末位是 2，往左 '+d+' 格是 3。两份对应位置不同，无论问号怎么填都不行。');
+  if(marker==='322'){
+   if(d===1){
+    text('foldTitle','一个 2 就能当一份');
+    text('linecap','… 3 (2)(2)　路标跨过了中间那条缝');
+    text('foldNote','末尾的两个 2 已经成了平方。每份只有一格，往左移一份时只能保证搬走最后一个 2。');
+    html('compare',Array.from(a,(v,i)=>tile(v,i>=4?'mint match':'question')).join(''));
+   }else if(d===3){
+    text('foldTitle','这一种能搬，仍不算硬块');
+    text('linecap','前一份 322　│　后一份 322');
+    text('foldNote','每份三格时确实装得下。但每份一格也能构成平方，所以 322 无法保证每次都能整块平移。')
+   }
+  }
+  $('foldNote').className=(d===3||marker==='322'&&d===1)?'note':'note red';html('trylen',getButtons([[1,'1 位'],[2,'2 位'],[3,'3 位']],'len',d));bind('len',v=>{d=+v;draw()})
+ }
+ draw()
+ if(!film)$('scene').insertAdjacentHTML('beforeend','<details><summary>为什么反复出现的硬块有统一的长度上界？</summary><p>有些块可能很早就出现了，到很晚才一直保持硬性。R3 从接龙里挑出合适的长立方，取其中一份卷成圆，先证明这样得到的大圆在接缝处也能找到单份短于一圈的平方。</p><p>如果有一个超过界限的硬块反复出现，利用这些平方和原纸带上的匹配关系，可以把它搬到更小的圆里，保留下一次搬运需要的条件。每缩一次，周长至少少一格，可圆还得装得下同一个硬块。正整数不能这样无限递减。</p></details>');
+}
+function roads(o){
+ let n=o.n||2;
+ scene(`<div id="frame" class="grid" style="grid-template-columns:auto"><div id="road"></div><div class="center" id="rtext"></div></div><div class="controls noFilm" id="roadbtn"></div>`);
+ function draw(){
+  html('road',[3,2,1].map(k=>`<div class="route ${k!==n?'pale':''}">${Array.from('AuAvAwC',(v,i)=>i<(3-k)*2?'<div></div>':i%2?'<div class="track"><span>'+v+'</span></div>':tile(v,v==='A'?'mint':'peach')).join('')}</div>`).join(''));
+  html('rtext','还剩 <b class="teal">'+n+' 个 A</b>　·　只保留最长路程的末段　<b class="mono">'+Array.from('AuAvAwC'.slice((3-n)*2)).join(' ')+'</b>');
+  html('roadbtn',getButtons([[3,'从第一个 A 出发'],[2,'从第二个 A 出发'],[1,'从第三个 A 出发']],'keep',n));bind('keep',v=>{n=+v;draw()})
+ }
+ draw()
+}
+
+function trim(o){
+ let removed=!!o.short;
+ scene(`<div id="frame"><div class="sectioncap center">路标示意　·　上方为回程计数</div><div class="among" id="trips"></div><div class="calc"><div class="flex" id="whytrim"></div><span>下一个原数字</span><strong class="value">2</strong></div></div><div class="controls noFilm" id="trimb"></div>`);
+ function draw(){
+  html('trips',[4,2,2].map((n,i)=>`<div class="unit"><div class="post">${i===0&&removed?'4 → 2':n}　1</div><div class="station">${Array.from('A'.repeat(n)+'CAC',(z,j)=>!i&&removed&&j<2?'':`<b class="${z==='A'?'mint':'peach'}">${z}</b>`).join('')}</div></div>`).join(''));
+  html('whytrim',removed?'<b class="orange">现在三组完全相同。</b> 此处若再写 2 就会矛盾。':'试着从第一组的第三个 A 开始读。');
+  html('trimb',getButtons([[0,'原来的三组'],[1,'剪去开头两个 A']],'sh',+removed));bind('sh',v=>{removed=!!+v;draw()})
+ }
+ draw()
+}
+function banned(w){
+ for(let p=1;3*p<=w.length;p++){
+  const s=w.slice(-3*p,-2*p),a=w.slice(-2*p,-p),b=w.slice(-p);
+  if(a===b && s.slice(1)===a.slice(1)&&s[0]>=a[0])return [s,a,b]
+ }
+ return null
+}
+const paths=[['']];for(let i=1;i<12;i++)paths.push(paths[i-1].flatMap(w=>[w+'1',w+'2'].filter(v=>!banned(v))));
+const sample='1121221221';
+function order(o){
+ let w=o.w??sample,err='';
+ scene(`<div id="frame"><div class="row spread"><b id="nOK"></b><span class="small">1 和 2 都是计数，目标为 11 个</span></div><div id="machine"></div><div class="lines" id="ban" aria-live="polite"></div></div><div class="controls noFilm"><button class="main" id="one">添 1</button><button class="main" id="two">添 2</button><button id="undo">撤销</button><button id="clear">清空</button><button id="demo">试十位串</button></div>
+ <details class="noFilm"><summary>看所有长度的合法串数量</summary><div style="margin:8px 0" class="row" id="amount"></div><div class="row" id="morew"></div></details>`);
+ function draw(){
+  text('nOK','已写 '+w.length+' 位');$('undo').disabled=!w.length&&!err;
+  const bad=err?banned(w+err):null,p=bad?bad[0].length:0,beg=w.length+1-3*p;
+  html('machine',Array.from({length:11},(_,i)=>{let s=(w+err)[i]||'·';return tile(s,i>=w.length&&!err?'try':i>w.length?'try':bad&&i>=beg?((Math.floor((i-beg)/p)%2)?'mint':'peach'):'')} ).join(''));
+  const warns=bad?`<div class="proofline">${bad.map((v,i)=>tile(v,i===1?'mint':'peach')).join(' | ')}</div><div class="center orange">添 ${err} 失败。第一组开头 ${bad[0][0]} ≥ ${bad[1][0]}，其余位置完全相同。</div>`:'';
+  html('ban',warns||(w.length===10?'<div class="note center">只差一位。试试第 11 位填 1，再试试 2。</div>':!['1','2'].some(x=>!banned(w+x))?'<div class="note red center">两个数都不能填。可以撤销一位再试。</div>':'<div class="note center">目前符合规则，可以再添一位。</div>'));
+  html('amount',paths.slice(1).map((a,i)=>`<span class="small">${i+1} 位 · <b>${a.length}</b></span>`).join(''));
+  html('morew',getButtons(paths[10].map(s=>[s,s]),'w',w));bind('w',v=>{w=v;err='';draw()})
+ }
+ function add(v){if(banned(w+v))err=v;else{w+=v;err=''}draw()}
+ on('one',()=>add('1'));on('two',()=>add('2'));on('undo',()=>{if(!err)w=w.slice(0,-1);err='';draw()});on('clear',()=>{w='';err='';draw()});on('demo',()=>{w=sample;err='';draw()});draw();if(o.try)add(o.try)
+}
+// Finite calculation adapted from the supplied reader's verify_cap_frontiers.py, section Z2.
+function canAdd(w,x){
+ const t=w.length,y=w+x;
+ if(y.endsWith('00')||banned(y))return false;
+ if(x==='1')return true;
+ const r=Number(x==='2');
+ for(let q=1;2*q<=t+r;q++){
+  const i=t+r-3*q,u=Math.max(0,i+1),v=w[t-q];
+  let ok=true;for(let k=u;k<t-q;k++)if(w[k]!==w[k+q]){ok=false;break}
+  if(!ok)continue;
+  if(x==='0'&&v>'0'&&(i<0||w[i]<v))return true;
+  const d=q===1?'1':w[t-q+1];
+  if(x==='2'&&v==='1'&&(d==='0'||(d==='1'&&(i<0||w[i]>d))))return true;
+ }
+ return false
+}
+const front=[[],['2']];for(let i=1;i<65;i++)front[i+1]=front[i].flatMap(s=>Array.from('012').filter(c=>canAdd(s,c)).map(c=>s+c));
+const shortPair=['AACAACCAC','AACACAACCAC'];
+const bigPair=['AACACAACACAACCACACCACACCAACCAC','AACACAACACAACCACACCACACCAACACAACCAC'];
+const flip=s=>Array.from(s,c=>c==='A'?'C':'A').join('');
+const spell=w=>'A'+Array.from(w,x=>'C'.repeat(+x)+'A').join('');
+function rigid(a){
+ if(a[0]===a.at(-1))return false;
+ for(let i=1;i<a.length;i++)
+  if(a.slice(0,i)===a.slice(-i)||(2*i<=a.length&&a.slice(-2*i,-i)===a.slice(-i)))return false;
+ return true
+}
+function apart(a,b){
+ for(let i=1-b.length;i<a.length;i++){
+  let k=Math.max(0,i),end=Math.min(a.length,b.length+i);
+  while(k<end&&a[k]===b[k-i])k++;
+  if(k===end)return false
+ }
+ return true
+}
+function marks(w){
+ const s=spell(w);
+ for(let [a,b] of [shortPair,bigPair,bigPair.map(flip)]){
+  const i=s.indexOf(a),j=s.indexOf(b);
+  if(i>=0&&j>=0&&rigid(a)&&rigid(b)&&apart(a,b))return {s,a,b,i,j}
+ }
+ throw Error('缺失路标对')
+}
+const pref=[
+ ['都留','A → A　　C → C','两边都把留站排在前面。','比较连续经过同类站的次数。某些排列会给出一对总长度更大的硬块。其余可能还要看每次分岔需要用到哪些旧记录。'],
+ ['单换 · 高出口','A → C　　C → C','交换站名后，A 优先换站，C 优先留站。','按分岔后的去向分成两支。这里要把不同的长行程配给不同的短行程，先比较两边的数量，再检查附近的重复能否相容。'],
+ ['单换 · 低出口','A → C　　C → C','A 优先换站，C 优先留站。','这条分支有个子情形只剩四种回程。两种需要前后配对，另两种选法各自需要不同的旧记录。下一节把这些关系画成箭头。'],
+ ['都换','A → C　　C → A','两边都把换站排在前面。','当同类站都最多连着出现两次，两个相邻的 A 之间就有 0、1 或 2 个 C。从一次夹着两个 C 的回程开始，筛到 65 趟，剩下五种候选。']
+];
+function choice(o){
+ let mode=o.mode??3,leaf=o.leaf??2;
+ function draw(){
+  let [name,line,head,info]=pref[mode];
+  scene(`<div id="frame" class="lines"><div class="row spread"><div id="cases" class="noFilm">${getButtons(pref.map((v,i)=>[i,v[0]]),'case',mode)}</div><b class="teal mono">${line}</b></div>
+  <div class="note"><b>${head}</b> ${info}</div><div id="casevis"></div></div>`);
+  bind('case',v=>{mode=+v;draw()});
+  if(mode!==3){
+   html('casevis',`<div class="stripe" style="margin-top:14px">${['A','C'].map((z,i)=>`<div class="station">${tile(z,i?'peach':'mint')} → ${tile((i===0&&mode!==0)||i===1?'C':'A',(i===0&&mode!==0)||i===1?'peach':'mint')}</div>`).join('')}</div><div class="center small" style="margin-top:10px">箭头表示按原始数字排序靠前的路线，两种走法都要考虑。</div>`);
+   return
+  }
+  const w=front[65][leaf],{s,a,b,i,j}=marks(w);
+  html('casevis',`<div class="row spread"><div class="row"><b>候选 ${leaf+1} / ${front[65].length}</b><div class="tests noFilm">${getButtons(front[65].map((v,j)=>[j,j+1]),'leaf',leaf)}</div></div><div class="small">长度 1 至 64 共 ${front.slice(1,65).reduce((s,v)=>s+v.length,0)} 条前缀</div></div>
+  <div class="trace" style="margin:6px 0">${w}</div><div id="mask">${Array.from(s,(c,k)=>k>=i&&k<i+a.length?'<mark class="mint">'+c+'</mark>':k>=j&&k<j+b.length?'<mark class="peach">'+c+'</mark>':c).join('')}</div>
+  <p class="small" style="margin-top:7px">展开为 ${s.length} 个路标。<b class="teal">第一段 ${a.length} 个</b>，<b class="orange">第二段 ${b.length} 个</b>。两段有 ${a.length+b.length-1} 种重叠方式，逐一比较，都有站名对不上。</p>`);
+  bind('leaf',v=>{leaf=+v;draw()});
+ }
+ draw()
+}
+function flow(o){
+ let a=o.a??6,layers=o.layers??3;
+ const arcs=[[0,11],[2,9],[4,7]];
+ scene(`<div id="frame"><div class="row spread"><b id="cnum"></b><span class="small">示意图　·　只画出选中的箭头</span></div><svg id="flow" role="img" aria-label="跨线箭头示意图"></svg><div id="tally" class="note" aria-live="polite"></div></div>
+ <div class="row noFilm" style="margin-top:13px"><label for="split" id="place"></label><input type="range" id="split" min="2" max="11" class="flex"><div class="row" id="depth"></div></div><details><summary>为什么能在里面再放一支箭头？</summary><p>如果很长一段里全是短箭头，只看固定长度的近期记录就能接着写。像算 1 ÷ 7 时余数重复一样，一旦状态相同，路线也会重复。留够三圈的空间，就违反了不能连续重复三遍的规则。因此，每一段足够长的区间里都得有长箭头落下。</p><p>在足够长的箭头内放三段，每段挑一支长箭头。最多两支能从整个区间的左边进来，至少一支的起点和终点都在里面。先算好最内层需要的长度，再往外定每一层的门槛，就能把这一步做两次。图中位置按示意排列，只画出选中的箭头。</p></details>`);
+ function draw(){
+  if(chapter!==8)return;
+  const svg=$('flow'),W=svg.clientWidth||700,T=svg.clientHeight||195,x=i=>14+(W-28)*i/11,cut=x(a-.5),y=T-(o.thirds?66:43);
+  const used=arcs.slice(0,layers),n=used.filter(([s,t])=>s<a&&a<=t).length;
+  svg.setAttribute('viewBox','0 0 '+W+' '+T);
+  let g=`<path d="M${x(0)} ${y} H${x(11)}" stroke="#96aca5"/><path d="M${cut} 7 V${y+12}" stroke="#bd4822" stroke-width="2" stroke-dasharray="4 4"/>`;
+  if(o.thirds){
+   const l=x(.55),span=(x(10.45)-l)/3;
+   for(let i=0;i<3;i++){
+    const lift=42,bar=l+span*i;
+    g=`<rect x="${bar+2}" y="${lift}" width="${span-4}" height="${y-lift-4}" rx="8" fill="${i===1?'#f9e6d6':'#e2f1e9'}"/><text x="${bar+span/2}" y="${y+51}" font-family="Microsoft YaHei,sans-serif" font-size="${W<480?11:15}" text-anchor="middle" fill="#47645a">${['第一段','第二段','第三段'][i]}</text>`+g;
+   }
+  }
+  used.forEach(([s,t],i)=>{
+   const hot=s<a&&a<=t, col=hot?'#006c60':'#a5b7ac',h=23+i*(y-45)/3,l=x(s),r=x(t),rad=Math.min(16,(r-l)/5);
+   g+=`<path d="M${l} ${y}V${h+rad}Q${l} ${h} ${l+rad} ${h}H${r-rad}Q${r} ${h} ${r} ${h+rad}V${y-10}m-5 -7l5 7 5 -7" fill="none" stroke="${col}" stroke-width="${hot?3:2}" stroke-linecap="round"/>`;
+   if(hot)g+=`<circle cx="${cut}" cy="${h}" r="6" fill="#bc4724" stroke="#fffefa" stroke-width="2"/>`
+  });
+  for(let i=0;i<12;i++)g+=`<circle cx="${x(i)}" cy="${y}" r="3.7" fill="#173f40"/><text x="${x(i)}" y="${y+27}" font-family="Consolas,monospace" font-size="${W<480?13:17}" text-anchor="middle" fill="#142f35">${i}</text>`;
+  svg.innerHTML=g;text('cnum','穿过竖线的箭头有 '+n+' 支　/　上限 2');text('place','编号 '+a+' 之前');
+  html('tally',`左边 ${a} 个位置，已占 ${a-2} 个，还剩 <b>${a} − ${a-2} = 2</b> 个。${n>2?'<b class="orange">三支都要穿过这条线，两个名额不够。</b>':'每往右移一格，就多一个来源，也多一个需要来源的决定。'}`);
+  if(o.thirds)text('tally','每段各选一支长箭头。图中画出起点和终点都在外层箭头之内的那一支。');
+  $('tally').className='note'+(n>2?' red':'');$('split').value=a;
+  html('depth',getButtons([[1,'一层'],[2,'两层'],[3,'三层']],'lay',layers));bind('lay',v=>{layers=+v;draw()})
+ }
+ $('split').oninput=e=>{a=+e.target.value;draw()};draw();
+ const ro=new ResizeObserver(()=>{if(!document.contains($('flow'))||$('flow')!==old)ro.disconnect();else draw()});const old=$('flow');ro.observe(old)
+}
+const leaves=[
+ ['1.1','优先路线最长','把回程和它的循环移位放在一起，检查完整和中途截断的两种匹配，排除 z = m。'],
+ ['1.2.1','低计数','若选中的延续从 z 直接回到 m，先证明有一个比 z 小的计数不能按原来的方式接回 z。'],
+ ['1.2.2','低计数的去向','比较第一次不同的地方和保留下来的末段。这个低计数也不能转到另一个可以正常接回 z 的低计数。'],
+ ['1.2.3','有中间值','若既有能接回 z 的低计数，又有介于 z 和 m 之间的计数，沿循环追查改道的地方，会得到互不相容的分岔位置。'],
+ ['1.2.4','无法接回 z','若没有低计数能正常接回 z，追查按原始数字排序最靠前的延续，最终会出现违反三组计数规则的排列。'],
+ ['1.3','往回六步','若 z < v < m，且比较后选到 m，每个足够晚的 m 前面都紧挨着 m z v z v v。往回六步又是 m，连用三次就有了三份。'],
+ ['1.4','往前七步','若 z < v < m，且选到固定的 b < z，从每个足够晚的 m 读完 m z v z v v b，下一项都是 m。往前连走三轮，就有三份。'],
+ ['2.1','两边都留','如果两站都优先留在本站，比较同类站连续出现的次数及分岔所需的旧记录，就能排除这一安排。'],
+ ['2.2','单换高出口','一个站优先换，另一个优先留。先给长、短行程配对，比较数量，再检查局部重复是否相容。'],
+ ['2.3','单换低出口','同样只有一站优先换。再分两种后续走法，其中一种只剩四类回程，用到第 10 节的跨线计数。'],
+ ['2.4','两边都换','比较两类车站各自最多能连着出现几次。两个上限都是 2 时，使用第 9 节的五个候选。']
+];
+function tree(o){
+ let cur=o.cur??5;
+ scene(`<div id="frame" class="lines"><div id="steps"><div class="branch"><h2>H1　有一种站不再连着出现</h2><p>相邻的两个 C 之间有 A。共 7 项。</p><div id="leftB" class="chips"></div></div><div class="branch b"><h2>H2　两种站都能连着出现</h2><p>AA 和 CC 都反复出现。共 4 项。</p><div id="rightB" class="chips"></div></div></div><div id="proof" class="note"></div><div class="small">${credits}　点选上面的分支，可以查看对应的论证。</div></div>
+ <details><summary>H1 里的 z、m、v 各指什么？</summary><p>把回程展开成原始数字，按字典序排列。排在最前的那条路线，计数记为 z。所有反复出现的计数中最大的记为 m。</p><p>排除 z = m 后，从以 m z 开头、可以反复出现的延续中，选原始数字排在最前的一个。证明利用分岔处的重复关系，推出这个特定的延续会接到 v &gt; z。单凭第 8 节的规则推不出这一点。</p></details>
+ <details><summary>核验范围和来源</summary><p>这里画的是原 R3 证明树。本仓库的独立版使用 Lean 4.37.1，沿用较早的外层归约。五项定理只依赖 propext、Classical.choice、Quot.sound。这里运行的数值实验用于演示，不会在浏览器里启动 Lean。</p><p>卷曲数猜想原文见 <a href="https://arxiv.org/abs/0912.2382" target="_blank" rel="noopener">Chaffin 与 Sloane</a>，项目与公开记录见 <a href="https://lefttosolve.com/p/Arxiv.0912.2382.curling_number_conjecture" target="_blank" rel="noopener">Left to Solve 题目页</a>。数字材料、有限候选与证明思路改编自 @Qwert-ly 的 CURLING_READER 和 R3 归约版。</p></details>`);
+
+ function draw(){
+  for(const [id,base,last] of [['leftB',0,7],['rightB',7,11]])html(id,getButtons(leaves.slice(base,last).map(([k,s],i)=>[i+base,s]),'item',cur));
+  const [k,title,ex]=leaves[cur],p=k.split('.');html('proof',`<b>R3.H${p[0]}.R1.H${p[1]}${p[2]?'.R1.H'+p[2]:''}　·　${title}</b><br>${ex}`);
+  bind('item',v=>{cur=+v;draw()})
+ }
+ draw()
+}
+
+// Exercises on the fifth term and the common tail. Each tape has its own computation.
+const gridList=(n,cb)=>Array.from({length:n},(_,j)=>cb(j)).join('');
+const seed4=parseSeed('2323'), seed7=parseSeed('2322232'), seed8=parseSeed('23222323');
+function extendSteps(seed,n) {
+ const a=seed.slice(), out=[];
+ for(let i=0;i<n;i++){const x=String(ending(a).k);a.push(x);out.push(x)}
+ return out
+}
+function powers(a){
+ const r=[];
+ for(let d=1;2*d<=a.length;d++){
+  let j=a.length-1;while(j>=d&&a[j]===a[j-d])j--;
+  const k=1+Math.floor((a.length-1-j)/d);
+  if(k>=2)r.push({k,d,block:a.slice(-d).join(a.some(v=>v.length>1)?' ':'')})
+ }
+ return r
+}
+function forkDemo(){
+ const a4=run(seed4), a8=longDemo;
+ let n=4,cover=false;
+ scene(`<div class="duet" id="frame">
+ <div class="row spread headrow"><span class="keyLegend"><i></i>自己给的开局 <em></em>按规则续写</span><span class="tick" id="duStep"></span></div>
+ <div class="duGrid"><div class="compareLine" id="topTape"></div><div class="compareLine" id="bottomTape"></div></div>
+ <div class="row spread scrubRow"><button id="restartD">回到起点</button><input type="range" class="flex" min="0" max="5" step="1" id="duSlider" aria-label="两局已写的笔数"><span class="tick" id="duIndex"></span></div>
+ <div class="controls"><button id="db">退一笔</button><button id="df" class="main"></button><button id="da">自动对照</button><button id="maskD" aria-pressed="false"></button></div></div>
+ <div id="duNote" aria-live="polite" class="note"></div>
+ <details><summary>看一看，前四笔的括号是怎么变的？</summary><div id="exSteps"></div><p>上面四格开局，下面八格开局。前四步，开头多出来的那四格都没参加获胜的分法。第五步，它们恰好用上了。</p></details>`);
+ const cuts=(row)=>{const {a,k,d,start}=row;return k===1?a.join(''):a.slice(0,start).join('')+('('+a.slice(-d).join('')+')').repeat(k)};
+ html('exSteps',gridList(5,i=>'<div class="duExample"><b>第 '+(i+1)+' 笔</b><code>'+cuts(a4[i])+' → '+a4[i].k+'<br>'+cuts(a8[i])+' → '+a8[i].k+'</code></div>'));
+ function draw(){
+  const q=Math.min(n,4),reveal=n===5;
+  function row(which,a,has){
+    const rec=a[q],seq=rec.a,off=12-seq.length-(4-q),faded=has&&cover;
+    const v=faded?seq.slice(4):seq,ans=ending(v),begin=off+(faded?4:0)+ans.start;
+    const active=ans.k>1&&(n!==4||reveal);
+    const outcome=active?ans.k+' 份 '+v.slice(-ans.d).join(''):'末尾凑不出两份';
+    const suffix=(!reveal&&n===4)?'?':ans.k;
+    const rowstart=has?'八格开局':'四格开局';
+    const s=gridList(12,j=>{
+      const index=j-off,empty=index<0||index>=seq.length,masked=faded&&j<4;
+      const copies=active&&j>=begin&&!empty&&!masked;
+      const part=copies?Math.floor((j-begin)/ans.d):0;
+      const style=[empty?'noCell':'',j>=8?'after':'',masked?'covered':'',copies?'repeat '+(part%2?'r2':''):'',copies&&(j-begin)%ans.d===0?'capL':'',copies&&(j-begin)%ans.d===ans.d-1?'capR':'',j===8?'wall':''].join(' ');
+      return '<span class="'+style+'">'+(masked?'·':empty?'':seq[index])+'</span>'
+    });
+    html(which,'<div class="duLegend"><b>'+rowstart+'</b><span>'+(faded?'遮住四格，重新算一次':reveal?('第 5 笔写 '+ans.k):'')+'</span></div><div class="duLine">'+s+'<span class="toward">→</span><span class="duOut '+(reveal?'hit':'')+'">'+suffix+'</span></div><div class="duDesc">'+(n===4&&!reveal?(has&&!faded?'把前六格和后六格比一比':'看看右边的 3 之前，还有没有相同的一份'):outcome)+'</div>');
+    return ans.k;
+  }
+  row('topTape',a4,false);row('bottomTape',a8,true);
+  text('duStep',reveal?'第五笔的结果':'第 '+(n+1)+' 笔落笔前');
+  text('duIndex',n+' / 5');$('duSlider').value=n;
+  text('da',auto?'暂停':'自动对照');text('df',n===4?'揭晓第五笔':n===5?'再算一遍':'两局各写一笔');
+  text('maskD',cover?'露出左边四格':'遮住左边四格');
+  $('maskD').disabled=n<4;$('maskD').setAttribute('aria-pressed',String(cover));
+  $('db').disabled=n===0;
+  let notes=['两局最右边都是 <b>23、23</b>，开局的长度不同，第一笔却相同。','把括号向右挪，末尾都是两份 <b>32</b>。','这回单个 2 就能当一份。','末尾有三个 2。第四笔写 3，把刚才的三个 2 挡住了。','前四笔都是 <b>2223</b>。第五笔，哪一局还能往下写？试试遮住下排左边四格，再把它们露出来。','上面写 <b>1</b>。下面多出的 <b>2322</b> 和紧接着的 23 拼出第一份，后面还有完整的一份 <b>232223</b>，所以写 <b>2</b>。'];
+  html('duNote',cover?'遮住四格，下面就只剩和上面相同的 <b>23232223</b>，算出的第五笔也变成 1。露出四格，回到原来的八格开局。':notes[n]);
+ }
+ function set(i){stopRun();n=limit(i,0,5);cover=false;draw()}
+ $('duSlider').oninput=e=>set(+e.target.value);
+ on('db',()=>set(n-1));on('df',()=>set(n===5?0:n+1));on('restartD',()=>set(0));
+ on('da',()=>{if(auto)stopRun();else{if(n>=4)n=0;cover=false;auto=setInterval(()=>{n++;if(n===5)stopRun();draw()},1300)}draw()});
+ on('maskD',()=>{stopRun();n=5;cover=!cover;draw()});draw()
+}
+let unrolled;
+function arrival(){
+ if(!unrolled){
+  const one=extendSteps(seed7,220),two=extendSteps(seed8,278);
+  const g=['1',...extendSteps(['1'],219)];
+  unrolled=[one,two,g]
+ }
+ const [one,two,g]=unrolled,a=one.indexOf('1')+1,b=two.indexOf('1')+1;
+ let aligned=false,k=1;
+ const starts=[a,b,1],series=[one,two,g];
+ const same=n=>one[a+n-2]===two[b+n-2]&&two[b+n-2]===g[n-1];
+ scene(`<div class="duet finishBoard" id="frame">
+ <div class="row spread headrow"><div class="duToggle"><button id="timed">按笔数排</button><button id="lined">把第一个 1 对齐</button></div><span class="tick" id="alignStat"></span></div>
+ <div id="arrivalRoot"></div>
+ <div id="alignControls"><div class="row scrubRow"><span class="small">第 1 项</span><input type="range" class="flex" min="1" max="220" step="1" id="shift" aria-label="对齐后查看到第几项"><span class="small">第 220 项</span></div>
+ <div class="controls"><button id="earlier">退一项</button><button class="main" id="stepAlign">续写一项</button><button id="playAlign">自动续写</button><button id="first3">第一个 3</button><button id="first4">第一个 4</button></div></div>
+ <div class="controls" id="waitActions"><button class="main" id="match">把两个 1 移到同一列 →</button></div></div>
+ <div class="note" id="alignExplanation" aria-live="polite"></div>
+ <details><summary>开局本来就有 1，也能直接对齐吗？</summary><p>这里用到“第一个 1 前面一个 1 都没有”。若开局是 <code>1</code>，规则先写 1，然后写 2。从这次新写的 1 起读，是 <code>1 2 …</code>，跟从头写的 <code>1 1 …</code> 已经不同。不过无论起点有哪些整数，每写出一次 1，都能把整张纸带当作新起点，1 仍会出现无穷多次。</p></details>
+ <details><summary>为什么后面不会再分开？</summary><p>把第一个 1 之前的旧纸带盖住，从 1 另起一局。假如两局第一次算出不同的数，长纸带上多出的那组重复一定伸进了旧纸带。把每份记作 XT，X 是第一份中位于第一个 1 之前的部分，T 以 1 开头。</p><p>长纸带若写 2，短纸带是 <code>T X T</code>，却要写 1。前一个 T 后面写的是 X 的第一个数，大于 1，T 末尾就有平方。后一个 T 末尾自然也有，没法写 1。</p><p>长纸带若写 3 或更多，短纸带开头至少有 <code>(T X)(T X) T</code>。已经有了平方，怎么还能写出紧接着那个 T 的第一个 1？两种分歧都不可能。参见 <a href="https://arxiv.org/pdf/1212.6102#page=23" target="_blank" rel="noopener">Chaffin 等人的定理 23</a>。</p></details>`);
+ const label=['七格开局','八格开局','Gijswijt 数列'];
+ const sources=['2322232','23222323','从单个 1 出发'];
+ function waitRow(i){
+  const turn=starts[i];
+  let rail=gridList(59,j=>'<i class="'+(j+1===turn?'arrived':j+1>turn?'waiting':'written')+'">'+(j+1===turn?'1':'')+'</i>');
+  return '<div class="lane"><div class="duLegend"><b>'+label[i]+'　<code>'+sources[i]+'</code></b><strong>第 '+turn+' 笔写 1</strong></div><div class="rail">'+rail+'</div></div>'
+ }
+ function draw(){
+  $('timed').setAttribute('aria-pressed',String(!aligned));$('lined').setAttribute('aria-pressed',String(aligned));
+  $('alignControls').hidden=!aligned;$('waitActions').hidden=aligned;
+  if(!aligned){
+    text('alignStat','相差 '+(b-a)+' 笔');
+    html('arrivalRoot','<div class="waitRail">'+waitRow(0)+waitRow(1)+'<div class="row spread small"><span>第 1 笔</span><span>绿色表示写出 1 之前的 58 笔</span><span>第 59 笔</span></div></div>');
+    html('alignExplanation','上面第一笔就写 1，下面要多等 58 笔。把下排向左挪 58 格，让两个 1 对齐。接着写，两行还能对上多久？');return
+  }
+  const j0=Math.max(0,k-10), checked=Array.from({length:k},(_,j)=>same(j+1)).every(Boolean);
+  const stage=series.map((a,i)=>{
+    const first=starts[i]+j0;
+    return '<div class="paired"><div class="duLegend"><b>'+label[i]+'</b><span>'+sources[i]+'</span></div><div class="mergeLine">'+gridList(10,j=>{
+      const num=first+j,s=a[num-1],on=j+j0<k;
+      return '<span class="'+(on&&j+j0+1===k?'current':'')+'"><small>'+num+'</small><b class="'+(!on?'empty':s==='1'?'peach':+s>=3?'ink':'mint')+'">'+(on?s:'·')+'</b></span>'
+    })+'</div></div>'
+  }).join('');
+  html('arrivalRoot','<div class="mergeBoard">'+stage+'</div>');
+  text('alignStat',checked?'已对齐 '+k+' 项':'出现分歧');$('shift').value=k;
+  $('earlier').disabled=k===1;$('stepAlign').disabled=k===220;
+  text('playAlign',auto?'暂停':k===220?'从头播放':'自动续写');
+  html('alignExplanation','七格局第 <b>'+k+'</b> 笔，八格局第 <b>'+(k+b-a)+'</b> 笔，Gijswijt 数列第 <b>'+k+'</b> 项'+(same(k)?'，都是 <b>'+g[k-1]+'</b>。':'，数值不一致。')+(k===220?'第一个 4 就在这一列。':k===9?'三行第一次同时出现 3。':'三行分别从各自的起点计算。'))
+ }
+ function set(n){stopRun();aligned=true;k=limit(n,1,220);draw()}
+ function join(){if(aligned)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){set(1);return}
+  const lanes=document.querySelectorAll('.rail');
+  if(lanes.length!==2||$('arrivalRoot').classList.contains('sliding'))return;
+  const rail=lanes[1],end=rail.querySelector('.arrived'),dist=end.getBoundingClientRect().left-rail.firstElementChild.getBoundingClientRect().left;
+  $('arrivalRoot').classList.add('sliding');
+  const motion=rail.animate([{transform:'translateX(0)'},{transform:'translateX(-'+dist+'px)'}],{duration:760,fill:'forwards',easing:'cubic-bezier(.4,.05,.15,1)'});
+  motion.onfinish=()=>{if(!rail.isConnected||chapter!==11)return;$('arrivalRoot').classList.remove('sliding');set(1);$('arrivalRoot').animate([{opacity:.25},{opacity:1}],{duration:260})}
+ }
+ on('timed',()=>{stopRun();$('arrivalRoot').classList.remove('sliding');aligned=false;draw()});on('lined',join);on('match',join);
+ on('earlier',()=>set(k-1));on('stepAlign',()=>set(k+1));on('first3',()=>set(g.indexOf('3')+1));on('first4',()=>set(g.indexOf('4')+1));
+ $('shift').oninput=e=>set(+e.target.value);
+ on('playAlign',()=>{if(auto)stopRun();else{if(k>=220)k=1;auto=setInterval(()=>{k++;if(k>=220)stopRun();draw()},440)}draw()});draw()
+}
+
+function extraLessons(n){
+ if(n===0){
+  $('scene').insertAdjacentHTML('beforeend','<details><summary>负数、10 和开局就有的 1 怎么算？</summary><p>竖线左侧至少一格。每格一个整数，负数、0、10 都各占一格。线右侧的一切只由规则决定。试试 <code>1 1</code>，接下来会写 2，再写 1。我们等的是规则第一次算出 1。</p><div class="controls"><button data-fill="1 1">两个 1</button><button data-fill="-5 0 10 -5 0 10">负数和多位数</button><button data-fill="2222222222">写出一格 10</button></div></details>');
+  bind('fill',val=>{$('input').value=val;$('entry').requestSubmit();$('playline').scrollIntoView({block:'center'})});
+ }
+ if(n===2){
+  $('scene').insertAdjacentHTML('beforeend',`<details id="hist"><summary>同样的规则，怎么从一格的数列走到八格的纪录？</summary>
+  <p>2004 年，Dion Gijswijt 只放一个 1 开局，写出 1 也不停。这条数列开头是 <code>1 1 2 1 1 2 2 2 3 …</code>。第一个 4，得等到第 220 项。<a href="https://arxiv.org/pdf/math/0602498#page=20" target="_blank" rel="noopener">2006 年的研究</a>提出了一个相关问题。假如起点的每个数都至少为 2，后面早晚会写出比 2 小的数吗？</p>
+  <p>把开局限定为 2 和 3。点下面两列，比较七格和八格的纪录。这里的等待长度不包括最后那个 1。</p><div class="controls"><button data-record="7">七格的 128 种开局</button><button data-record="8">八格的 256 种开局</button></div><div class="note" id="recordMsg"></div>
+  <p><a href="https://arxiv.org/pdf/1212.6102#page=4" target="_blank" rel="noopener">2013 年论文的表 1</a>给出了到 48 格为止的确切纪录，49 到 80 格给出的是下界。影片开头的七格例子恰好只等了零笔。</p></details>`);
+  const solve=m=>{
+   let best=-1,winners=[];
+   for(let r=0;r<2**m;r++){
+    const a=Array.from({length:m},(_,i)=>String(2+((r>>(m-i-1))&1)));
+    const w=run(a).length-1;
+    if(w>best){winners=[];best=w}
+    if(w===best)winners.push(a.join(''))
+   }
+   document.querySelectorAll('[data-record]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.record===m)));
+   html('recordMsg','逐一计算 '+2**m+' 种开局，最长等了 <b>'+best+' 笔</b>。达到纪录的有 '+winners.length+' 种，例子是 <code>'+winners[0]+'</code>。')
+  };bind('record',v=>solve(+v));solve(7)
+ }
+ if(n===3){
+  $('scene').insertAdjacentHTML('beforeend',`<details><summary>四份重复为什么跨不过规则写下的 2？</summary><div class="controls"><button id="turnFence">挪动括号</button></div><div id="rotateTape" class="center mono"></div><p id="rotNote"></p></details>`);
+  let rev=false;function refresh(){text('turnFence',rev?'还原四份':'挪动括号');html('rotateTape',rev?'ab<span class="teal">(2cab)(2cab)(2cab)</span><b class="orange">2</b>c':'(ab2c)(ab2c)(ab2c)(ab<b class="orange">2</b>c)');text('rotNote',rev?'这个 2 落笔之前就有三份 2cab，照规则至少要写 3。四连及更长的重复因此跨不过这个 2。':'假设最后一份中橙色的 2 是按规则写出的。把括号换个位置，看看它前面有什么。')}
+  on('turnFence',()=>{rev=!rev;refresh()});refresh()
+ }
+ if(n===5){
+  $('scene').insertAdjacentHTML('beforeend',`<div class="division"><div class="forkMini"><button id="goH1"><b>H1　至少一种连站最终消失</b><span>例如后来没有 CC。数两次 C 之间的 A →</span></button><button id="goH2"><b>H2　AA、CC 都反复出现</b><span>比较下一站是留还是换 →</span></button></div><p class="small">“连站”只看相邻的两个站名。两种连站都消失也归入 H1。开局一旦给定，路线随之确定，分支只是为了逐一排查。</p></div>`);
+  on('goH1',()=>go(6));on('goH2',()=>go(8))
+ }
+ if(n===10){
+  $('scene').insertAdjacentHTML('beforeend','<div class="controls"><button id="continueEnd" class="main">把两局的第一个 1 对齐 →</button></div>');on('continueEnd',()=>go(11))
+ }
+}
+
+function restore(){
+ const m=location.hash.match(/^#([p])(\d+)$/);
+
+ show(m?limit(+m[2]-1,0,pages.length-1):0)
+}
+window.addEventListener('hashchange',restore);
+document.addEventListener('keydown',e=>{
+ if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+ e.preventDefault();const d=e.key==='ArrowLeft'?-1:1;
+ go(limit(chapter+d,0,pages.length-1))
+});
+restore();
+</script></body></html>

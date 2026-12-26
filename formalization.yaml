@@ -1,0 +1,143 @@
+version: "v0.4"
+
+project:
+  name: "The curling number conjecture for finite integer words"
+  description: >-
+    Repeatedly append the largest number of consecutive equal blocks at the
+    end of a word. Every nonempty finite list of integers eventually produces
+    1, and continued extension produces 1 arbitrarily late. A finite alphabet
+    suffices at each starting length. For eight entries the greatest possible
+    wait before the first appended 1 is exactly 58.
+  authors: ["Qwert-ly"]
+  responsible_maintainers: ["Qwert-ly"]
+  license: "Apache-2.0"
+
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["68R15", "11B83"]
+
+sources:
+  - title: "The Curling Number Conjecture"
+    authors: ["Benjamin Chaffin", "N. J. A. Sloane"]
+    id: "arXiv:0912.2382"
+    type: "paper"
+    location: "https://arxiv.org/abs/0912.2382"
+    relationship: "independently-proves"
+    note: >-
+      Conjecture 1 supplies the problem statement, including the nonempty
+      starting word and the maximum over nonempty blocks. The solution is
+      a development of Qwert-ly's work on this conjecture.
+  - title: "Curling number conjecture, R3 reduction and branch proofs"
+    authors: ["Qwert-ly"]
+    type: "other"
+    location: "https://github.com/lefttosolve2/open-math-agents/blob/a2c16eac643f9bcab9eb4544c8f51408513e2aea/reductions/Arxiv.0912.2382.curling_number_conjecture.R3.lean"
+    relationship: "adapts"
+    note: >-
+      The same project presented its marker proof as an R3 reduction tree.
+      The present standalone Mathlib port shares that argument and keeps
+      the earlier R2 outer decomposition. See docs/R3_MAP.md.
+  - title: "On Curling Numbers of Integer Sequences"
+    authors: ["Benjamin Chaffin", "J. P. Linderman", "N. J. A. Sloane", "Allan R. Wilks"]
+    id: "arXiv:1212.6102"
+    type: "paper"
+    location: "https://arxiv.org/abs/1212.6102"
+    relationship: "background"
+    note: >-
+      Table 1 gives extremal waits for words over the two letters 2 and 3.
+      The eight-entry theorem here quantifies over all integer entries.
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/Arxiv/0912.2382/CurlingNumberConjecture.lean"
+    relationship: "adapts"
+    note: "The definitions, elementary lemmas and target use this revision. The upstream unproved conjecture is never imported."
+  - id: "https://github.com/lefttosolve2/open-math-agents/pull/222059"
+    relationship: "builds-on"
+    note: "The cropping argument in Curling.Restart builds on @para1lel's proof."
+  - id: "https://github.com/lefttosolve2/open-math-agents/tree/a2c16eac643f9bcab9eb4544c8f51408513e2aea"
+    relationship: "other"
+    note: >-
+      Qwert-ly's R3 submission shares the central recurrent-marker argument.
+      Here the standalone Mathlib development uses the earlier R2 outer
+      decomposition. The correspondence and differences are in docs/R3_MAP.md.
+
+status:
+  scope: >-
+    Unconditional for nonempty finite lists of integers. The main theorem
+    asserts existence of a stage whose curling number is 1. A stage counts
+    completed extensions and starts at zero. The solution also proves
+    recurrence of 1, finite representatives for a trace up to its first 1,
+    a uniform bound by length, and the exact extremum for length eight.
+    It does not give a closed formula for all extremal waiting times.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["GPT-6.3 Astra", "GPT-6 (Codex)"]
+      framework: "Codex and Lean 4"
+      tool_setup: >-
+        Agent-assisted exploration and proof development, finite searches,
+        Lean elaboration, case certificates, integration, migration and tests.
+      cost:
+        wall_time: "Not tracked across the original sessions"
+        spend_usd: "Not tracked"
+        hardware: "Local CPU for builds and remote model inference"
+      prompting_notes: >-
+        Investigate arbitrary integer starts, close the branch proofs, audit
+        the target and prepare a reproducible standalone Lean project.
+  spend_usd: "Not tracked"
+  notes: >-
+    Qwert-ly directed the work. Agents contributed mathematical arguments,
+    Lean code and exposition. The R3 submission logs identify Codex and
+    gpt-6.3-astra. Codex prepared this modular port. The repository does not
+    infer individual discoveries or model counts from the submission logs.
+
+fidelity:
+  divergences: >-
+    No known change in the mathematical assertion of Conjecture 1.
+    The challenge uses the original integer-list definitions with a shorter
+    import list and omits categorization attributes. Four additional claims
+    are distinguished from the source conjecture. See docs/STATEMENT.md.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    The earlier R3 tree has a separate Left to Solve record. This port has
+    local machine checks and a source comparison. No independent human
+    referee report or Palomar approval is claimed.
+
+alignment:
+  namespace: "Curling"
+  statements:
+    - source: "Chaffin and Sloane, Conjecture 1"
+      lean: "Curling.termination"
+      module: "Solution"
+      status: "proved"
+      note: "The actual first appended 1 is on move m + 1 when m is the least witnessing stage."
+    - source: "Consequence of Conjecture 1 by restarting"
+      lean: "Curling.recurrence"
+      module: "Solution"
+      status: "proved"
+      note: "Every cutoff has a later or equal stage with curling number 1."
+    - source: "Finite-alphabet reduction"
+      lean: "Curling.finiteTrace"
+      module: "Solution"
+      status: "proved"
+      note: "The replacement agrees at all stages through t inclusive when earlier stages avoid 1."
+    - source: "Uniform bound by length"
+      lean: "Curling.uniform"
+      module: "Solution"
+      status: "proved"
+      note: "The bound may depend on the length but is independent of the entries."
+    - source: "Exact waiting time for eight integers"
+      lean: "Curling.eight"
+      module: "Solution"
+      status: "proved"
+      note: "Universal upper bound and an explicit attaining word. The upper bound includes nonbinary starts."
+
+acknowledgements: >-
+  The Formal Conjectures authors, @para1lel for the cropping step, the
+  Mathlib and Lean contributors, and the Left to Solve infrastructure.
