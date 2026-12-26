@@ -20,7 +20,8 @@ manifest and Comparator configuration are unchanged.
 | --- | ---: | ---: |
 | Published baseline `abc72ff` | 39,781 | 20,564 |
 | First 36-return revision `9716ee3` | 39,229 | 20,434 |
-| Shared arguments, still 36 returns | 38,583 | 20,201 |
+| Shared first-rise and cycle arguments `9a6c232` | 38,583 | 20,201 |
+| Common overlap lemma for H1 and H2 | 38,289 | 20,047 |
 
 The source column counts physical lines in `Curling/*.lean` apart from
 `Uniform.lean` and `Eight.lean`, which prove additional results. The
@@ -35,6 +36,15 @@ outside the proof's trust boundary. Run
 `lake env lean scripts/Window35.lean` to check the periodic example
 against the same Lean definitions as the certificate. That file imports
 the certificate and is separate from the solution.
+
+Run `lake env lean scripts/Coverage.lean` to check four small examples
+against [the overlap lemma](../Curling/Returns.lean#L1027). The file
+tests the boundary at index zero, an internal comparison missing one
+position, a word that violates the condition on three equal labels,
+and a five-step cycle with two ambiguous labels.
+These are local tests of return records. The main proof obtains the
+condition on triples from the actual H1 and H2 codes. It does not import
+the examples.
 
 ## Published baseline on GitHub Actions
 

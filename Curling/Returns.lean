@@ -946,13 +946,47 @@ structure Test (d : ℕ → α) (n p r : ℕ) : Prop where
   long : 2 ≤ p
   fits : 2 * p ≤ n + r
   copies : ∀ i, n + 1 + r ≤ i + 3 * p → i + p < n → d i = d (i + p)
+  varies : ∀ i, i + 2 < n → d i = d (i+1) → d (i+1) ≠ d (i+2)
+
+/-- Both return codes come from actual cube-free records. In particular
+the visible prefix cannot contain three equal letters in a row. -/
+theorem varies_of_coding {x : ℕ → α} {a : ℕ}
+    (read : ∀ i, i ≤ n → x (a+i) = d i)
+    (free : ∀ u q, 0 < q → (∀ j, j < 2*q → x (u+j) = x (u+j+q)) → False) :
+    ∀ i, i + 2 < n → d i = d (i+1) → d (i+1) ≠ d (i+2) := by
+  intro i hi e f
+  apply free (a+i) 1 (by decide)
+  intro j hj
+  rw [Nat.add_assoc a i j,Nat.add_assoc a,read _ (by omega),read _ (by omega)]
+  rcases (show j = 0 ∨ j = 1 by omega) with rfl|rfl
+  · exact e
+  exact f
+
+/-- Reindex a visible suffix, retaining the same comparison. -/
+theorem Test.suffix {x : ℕ → α} (t : Test d n p r) (a : ℕ)
+    (fit : 2*p+a ≤ n+r) (read : ∀ i, i+a < n → d (i+a) = x i) :
+    Test x (n-a) p r := by
+  have := t.long
+  have := t.tag
+  refine ⟨t.tag,t.long,by omega,?_,?_⟩
+  · intro i lo hi
+    rw [← read i (by omega),← read (i+p) (by omega),show i+p+a = i+a+p by omega]
+    exact t.copies _ (by omega) (by omega)
+  intro i hi
+  rw [← read i (by omega),← read (i+1) (by omega),← read (i+2) (by omega),
+    show i+1+a = i+a+1 by omega,show i+2+a = i+a+2 by omega]
+  exact t.varies _ (by omega)
+
+theorem Test.prefix_eq {x : ℕ → α} (t : Test d n p r)
+    (read : ∀ i, i < n → d i = x i) : Test x n p r :=
+  t.suffix 0 t.fits read
+
 structure Spelling (d : ℕ → α) (m : α) (n h : ℕ) : Prop where
   size : 3 ≤ h
   stop : n ≤ 3 * h
   initial : d 1 ≠ m
   changed : d 0 ≠ d h
   unique : ∀ i p, 0 < i → i + p < n → d i ≠ m → d i = d (i + p) → h ∣ p
-  runs : ∀ i, 0 < i → i + 2 < n → d i = m → d (i + 1) = m → d (i + 2) ≠ m
 theorem Test.one_turn (t : Test d n p r) (sz : 3 ≤ h) (stop : n ≤ 3 * h)
     (div : h ∣ p) : p = h := by
   obtain ⟨k, hk⟩ := div
@@ -967,42 +1001,73 @@ theorem Test.one_turn (t : Test d n p r) (sz : 3 ≤ h) (stop : n ≤ 3 * h)
     exact hk
   have bound := Nat.mul_le_mul_left h (show 2 ≤ k by omega)
   omega
-theorem Test.low (t : Test d n p r) (s : Spelling d m n h)
-    (pos : 3 * p < n + 1 + r) : h ∣ p := by
-  let a := n + 1 + r - 3 * p
-  have long := t.long
-  have tag := t.tag
-  have ha : 0 < a := by omega
-  have first := t.copies a (by omega) (by omega)
-  have second := t.copies (a + 1) (by omega) (by omega)
-  by_cases x : d a = m
-  · by_cases y : d (a + 1) = m
-    · have u := s.runs a ha (by omega) x y
-      by_cases small : p = 2
-      · rw [small] at first
-        exact False.elim (u (first.symm.trans x))
-      exact s.unique (a + 2) p (by omega) (by omega) u
-        (t.copies _ (by omega) (by omega))
-    exact s.unique (a + 1) p (by omega) (by omega) y second
-  exact s.unique a p ha (by omega) x first
+theorem Test.inside (t : Test d n p r) (first : d 0 ≠ d p) : 3*p ≤ n+r := by
+  have := t.tag
+  have := t.fits
+  have := t.long
+  by_contra! bad
+  exact first (by simpa using t.copies 0 (by omega) (by omega))
+
+/-- Every position in an internal comparison has a partner a distance p
+away. Near the right end we use the copy on the left. -/
+theorem Test.partner (t : Test d n p r) (inside : 3*p ≤ n+r) {i : ℕ}
+    (lo : n+1+r ≤ i+3*p) (hi : i < n) :
+    ∃ j, 0 < j ∧ j+p < n ∧ d j = d i ∧ d j = d (j+p) := by
+  have := t.long
+  have := t.tag
+  by_cases early : i+p < n
+  · exact ⟨i,by omega,early,rfl,t.copies i lo early⟩
+  have eq := t.copies (i-p) (by omega) (by omega)
+  exact ⟨i-p,by omega,by omega,by rwa [Nat.sub_add_cancel (by omega : p ≤ i)] at eq,eq⟩
+
+/-- An internal comparison covers at least three positions even if one
+copy is clipped. They cannot all have the exceptional label m. A match
+of any other label fixes the phase and hence the period. Otherwise the
+comparison reaches index zero, where the first letter may be exceptional. -/
+theorem Test.cover (t : Test d n p r) (m : α) (sz : 3 ≤ h) (stop : n ≤ 3*h)
+    (lock : ∀ i, 0 < i → i+p < n → d i ≠ m → d i = d (i+p) → h ∣ p) :
+    (p = h ∧ 3*h ≤ n+r) ∨
+    (d 0 = d p ∧ ∀ i, 0 < i → i+p < n → d i ≠ m → p = h) := by
+  have := t.long
+  have := t.fits
+  have := t.tag
+  by_cases inside : 3*p ≤ n+r
+  · left
+    suffices p = h from ⟨this,by omega⟩
+    by_contra ne
+    have flat (i : ℕ) (lo : n+1+r ≤ i+3*p) (hi : i < n) : d i = m := by
+      obtain ⟨j,pos,fit,same,copy⟩ := t.partner inside lo hi
+      by_contra bad
+      exact ne (t.one_turn sz stop (lock j pos fit (same ▸ bad) copy))
+    apply t.varies (n-3) (by omega)
+    · rw [flat (n-3) (by omega) (by omega),flat (n-3+1) (by omega) (by omega)]
+    rw [flat (n-3+1) (by omega) (by omega),flat (n-3+2) (by omega) (by omega)]
+  right
+  refine ⟨by simpa using t.copies 0 (by omega) (by omega),?_⟩
+  exact fun i pos fit ne => t.one_turn sz stop (lock i pos fit ne (t.copies i (by omega) fit))
+
+/-- A start that cannot repeat rules out the boundary alternative. Before
+three full turns, only the last clipped comparison can survive. -/
+theorem Test.last (t : Test d n p r) (m : α) (sz : 3 ≤ h) (stop : n < 3*h)
+    (start : d 0 ≠ d p)
+    (lock : ∀ i, 0 < i → i+p < n → d i ≠ m → d i = d (i+p) → h ∣ p) :
+    p = h ∧ n+1 = 3*h ∧ r = 1 := by
+  have := t.tag
+  rcases t.cover m sz stop.le lock with ok|⟨eq,_⟩
+  · omega
+  exact (start eq).elim
+
 theorem Test.window (t : Test d n p r) (s : Spelling d m n h) :
     (n = 3 ∧ p = 2 ∧ r = 1 ∧ d 0 = d 2) ∨
     (p = h ∧ 3 * h ≤ n + r) := by
-  have tag := t.tag
-  have long := t.long
-  have fits := t.fits
-  by_cases pos : 3 * p < n + 1 + r
-  · have eq := t.one_turn s.size s.stop (t.low s pos)
-    exact Or.inr ⟨eq, by omega⟩
-  have zero : d 0 = d p := (t.copies 0 (by omega) (by omega)).trans
-    (congrArg d (Nat.zero_add p))
-  by_cases enough : 1 + p < n
-  · have div := s.unique 1 p (by omega) enough s.initial
-      (t.copies 1 (by omega) enough)
-    have eq := t.one_turn s.size s.stop div
-    exact False.elim (s.changed (zero.trans (congrArg d eq)))
-  have eq : p = 2 := by omega
-  exact Or.inl ⟨by omega, eq, by omega, zero.trans (congrArg d eq)⟩
+  rcases t.cover m s.size s.stop (fun i => s.unique i p) with ok|⟨zero,atPos⟩
+  · exact .inr ok
+  have := t.tag
+  have := t.long
+  have := t.fits
+  have short : ¬ 1+p < n := fun fit =>
+    s.changed (zero.trans (congrArg d (atPos 1 (by omega) fit s.initial)))
+  exact .inl ⟨by omega,by omega,by omega,zero.trans (congrArg d (by omega))⟩
 end OMA.CurlingCycle
 namespace OMA.CurlingRotation
 open OMA.CurlingComb
@@ -1267,94 +1332,8 @@ theorem Test.internal (h : Test w r t p b) (m : Least w r t (t - a))
   exact exception tiny (congrArg w (by omega))
 end OMA.CurlingLeast
 namespace OMA.CurlingCycle
-variable {d : ℕ → ℕ} {z m n h p r : ℕ}
-structure Shifted (d : ℕ → ℕ) (z n h : ℕ) : Prop where
-  size : 3 ≤ h
-  stop : n ≤ 3 * h
-  zero : d 0 ≠ z
-  one : d 1 = z
-  two : d 2 < z
-  three : d 3 = z
-  changed : d 0 ≠ d h
-  unique : ∀ i q, 0 < i → i + q < n → d i ≠ z → d i = d (i + q) → h ∣ q
-  runs : ∀ i, 0 < i → i + 2 < n → d i = z → d (i + 1) = z → d (i + 2) ≠ z
-  finalZero : 2 * h < n → d (2 * h) = z
-  finalOne : 2 * h + 1 < n → d (2 * h + 1) = z
 structure Paid (d : ℕ → ℕ) (n p r : ℕ) : Prop extends Test d n p r where
-  complete : r = 0 → 3 * p ≤ n → d (n - 3 * p) < d (n - p)
   partialSource : r = 1 → 3 * p ≤ n + 1 → d (n - p + 1) < d (n + 1 - 3 * p)
-theorem Test.shifted_hit (t : Test d n p r) (s : Shifted d z n h)
-    (pos : 3 * p < n + 1 + r) : h ∣ p := by
-  let a := n + 1 + r - 3 * p
-  have long := t.long
-  have tag := t.tag
-  have ha : 0 < a := by omega
-  have first := t.copies a (by omega) (by omega)
-  have second := t.copies (a + 1) (by omega) (by omega)
-  by_cases x : d a = z
-  · by_cases y : d (a + 1) = z
-    · have u := s.runs a ha (by omega) x y
-      by_cases small : p = 2
-      · rw [small] at first
-        exact False.elim (u (first.symm.trans x))
-      exact s.unique (a + 2) p (by omega) (by omega) u
-        (t.copies _ (by omega) (by omega))
-    exact s.unique (a + 1) p (by omega) (by omega) y second
-  exact s.unique a p ha (by omega) x first
-theorem Test.shifted (t : Test d n p r) (s : Shifted d z n h) :
-    (d 0 = d 2 ∧ p = 2 ∧ ((n = 3 ∧ r = 1) ∨ n = 4)) ∨
-    (p = h ∧ 3 * h ≤ n + r) := by
-  have tag := t.tag
-  have long := t.long
-  have fits := t.fits
-  by_cases pos : 3 * p < n + 1 + r
-  · exact Or.inr ⟨t.one_turn s.size s.stop (t.shifted_hit s pos), by
-      have eq := t.one_turn s.size s.stop (t.shifted_hit s pos)
-      omega⟩
-  have zero : d 0 = d p := (t.copies 0 (by omega) (by omega)).trans
-    (congrArg d (Nat.zero_add p))
-  by_cases enough : 2 + p < n
-  · have div := s.unique 2 p (by omega) enough (Nat.ne_of_lt s.two)
-      (t.copies 2 (by omega) enough)
-    have eq := t.one_turn s.size s.stop div
-    exact False.elim (s.changed (zero.trans (congrArg d eq)))
-  by_cases three : p = 3
-  · exact False.elim (s.zero (zero.trans ((congrArg d three).trans s.three)))
-  have eq : p = 2 := by omega
-  exact Or.inl ⟨zero.trans (congrArg d eq), eq, by omega⟩
-theorem Paid.shifted (t : Paid d n p r) (s : Shifted d z n h) :
-    (d 0 = d 2 ∧ p = 2 ∧ ((n = 3 ∧ r = 1) ∨ n = 4)) ∨
-    (p = h ∧ n + 1 = 3 * h ∧ r = 1 ∧ z < d 0) ∨
-    (p = h ∧ n = 3 * h ∧ r = 0 ∧ d 0 < z) := by
-  rcases t.toTest.shifted s with early | ⟨eq, bound⟩
-  · exact Or.inl early
-  have stop := s.stop
-  have sz := s.size
-  have tag := t.tag
-  have hz := s.finalZero (by omega)
-  by_cases hr : r = 0
-  · have pay := t.complete hr (by omega)
-    rw [show n - 3 * p = 0 by omega, show n - p = 2 * h by omega, hz] at pay
-    exact Or.inr (Or.inr ⟨eq, by omega, hr, pay⟩)
-  have rr : r = 1 := by omega
-  have pay := t.partialSource rr (by omega)
-  by_cases hn : n = 3 * h
-  · have q := s.finalOne (by omega)
-    rw [show n - p + 1 = 2 * h + 1 by omega, show n + 1 - 3 * p = 1 by omega,
-      q, s.one] at pay
-    exact False.elim ((Nat.lt_irrefl _) pay)
-  rw [show n - p + 1 = 2 * h by omega, show n + 1 - 3 * p = 0 by omega, hz] at pay
-  exact Or.inr (Or.inl ⟨eq, by omega, rr, pay⟩)
-theorem Paid.fromHigh (t : Paid d n p r) (s : Shifted d z n h) (high : z < d 0) :
-    p = h ∧ n + 1 = 3 * h ∧ r = 1 ∧ d (n - p + 1) = z := by
-  have sz := s.size
-  have lt := s.two
-  rcases t.shifted s with ⟨same, _⟩ | ⟨eq, endAt, tag, _⟩ | ⟨_, _, _, low⟩
-  · omega
-  · refine ⟨eq, endAt, tag, ?_⟩
-    rw [show n - p + 1 = 2 * h by omega]
-    exact s.finalZero (by omega)
-  · omega
 end OMA.CurlingCycle
 
 namespace OMA.CurlingProof.Isolated

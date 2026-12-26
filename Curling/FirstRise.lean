@@ -716,12 +716,7 @@ lemma test (stop : n ≤ 3 * k) (change : b ≠ roll z s b k)
     (agree : ∀ i, i < n → x i = roll z s b i) (p : Test x n q r) :
     (n = 3 ∧ q = 2 ∧ r = 1 ∧ roll z s b 0 = roll z s b 2) ∨
       (q = k ∧ 3 * k ≤ n + r) := by
-  have hit : Test (roll z s b) n q r := by
-    refine ⟨p.tag,p.long,p.fits,?_⟩
-    intro i l hi
-    rw [← agree i (by omega),← agree (i + q) hi]
-    exact p.copies _ l hi
-  exact hit.window (d.route.spelling stop change)
+  exact (p.prefix_eq agree).window (d.route.spelling stop change)
 lemma third (b : ℕ) : roll z s b 3 = z := by
   simp [roll,label,d.route.third]
 lemma back (big : 3 * k ≤ n + 1) (stop : n ≤ 3 * k)

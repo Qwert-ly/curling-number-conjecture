@@ -1242,7 +1242,7 @@ lemma chosenFork (u : Chosen w C e B x a n)
 lemma chosenTest (u : Chosen w C e B x a n)
     (v : F3Trace.Window w C e (a + n) j p s f B q r) (big : 2 ≤ q) :
     OMA.CurlingCycle.Test x n q r := by
-  refine ⟨v.small,big,u.fit _ _ _ _ _ _ v,?_⟩
+  refine ⟨v.small,big,u.fit _ _ _ _ _ _ v,?_,OMA.CurlingCycle.varies_of_coding u.text h.cube_free⟩
   intro i lo hi
   rw [← u.text i (by omega),← u.text (i + q) hi.le,← Nat.add_assoc]
   exact h.trail v (by omega) (by omega)
@@ -1257,13 +1257,7 @@ lemma completeLess (v : F3Trace.Window w C e n j p s f B q 0) :
 theorem chosenPaid (u : Chosen w C e B x a n)
     (v : F3Trace.Window w C e (a + n) j p s f B q r) (big : 2 ≤ q) :
     OMA.CurlingCycle.Paid x n q r := by
-  refine ⟨h.chosenTest u v big,?_,?_⟩
-  · intro full fit
-    subst r
-    have cmp := h.completeLess v
-    rw [show a + n - 3 * q = a + (n - 3 * q) by omega,
-      show a + n - q = a + (n - q) by omega,u.text _ (by omega),u.text _ (by omega)] at cmp
-    exact cmp
+  refine ⟨h.chosenTest u v big,?_⟩
   intro partial_ fit
   subst r
   have cmp := h.after v big
@@ -2434,13 +2428,7 @@ lemma signed (v : Deviation w C e B x y z m N a n)
     (d : F3Trace.Window w C e (a + n) j p s f B q r) (long : 2 ≤ q) :
     Signed x z n q r := by
   have pay := h.chosenPaid v.actual d long
-  refine ⟨⟨⟨pay.tag,pay.long,pay.fits,?_⟩,?_,?_⟩,?_⟩
-  · intro i lo hi
-    rw [← v.before i (by omega),← v.before _ hi]
-    exact pay.copies i lo hi
-  · intro full fit
-    rw [← v.before (n - 3 * q) (by omega),← v.before (n - q) (by omega)]
-    exact pay.complete full fit
+  refine ⟨⟨pay.toTest.prefix_eq v.before,?_⟩,?_⟩
   · intro partial_ fit
     rw [← v.before (n - q + 1) (by omega),← v.before (n + 1 - 3 * q) (by omega)]
     exact pay.partialSource partial_ fit
@@ -2499,56 +2487,50 @@ open OMA.CurlingWords
 variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
 variable {e : ℕ → ℤ} {x y : ℕ → ℕ} {a i k n q r t u m N z : ℕ}
 def retained (k z m i : ℕ) := if i = 0 then m else if i = 1 ∨ i % 3 = 0 then k else z
+lemma retained_tail (hi : 2 ≤ i) : retained k z m i = if i % 3 = 0 then k else z := by
+  simp [retained,show i ≠ 0 by omega,show i ≠ 1 by omega]
 lemma retainedStep (key : Key w C e B z k k) (small : k < z)
-    (l : 4 ≤ n) (r : n < 11) : Ordinary w C e B z (retained k z m) n := by
-  have other (a b : ℕ) (ab : a ≠ b) (le : a ≤ z)
-      (one : retained k z m (n - 2) = a) (two : retained k z m (n - 1) = b)
-      (next : retained k z m n = z) : Ordinary w C e B z (retained k z m) n := by
-    refine ⟨by omega,fun _ => le_of_eq_of_le one le,Or.inl ⟨?_,next⟩⟩
-    rwa [one,two]
-  rcases show n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 ∨ n = 10 by omega
-    with rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · exact other z k small.ne' le_rfl rfl rfl rfl
-  · exact other k z small.ne small.le rfl rfl rfl
-  · exact ⟨by decide,fun _ => le_rfl,Or.inr ⟨by decide,rfl,rfl,key⟩⟩
-  · exact other z k small.ne' le_rfl rfl rfl rfl
-  · exact other k z small.ne small.le rfl rfl rfl
-  · exact ⟨by decide,fun _ => le_rfl,Or.inr ⟨by decide,rfl,rfl,key⟩⟩
-  exact other z k small.ne' le_rfl rfl rfl rfl
+    (l : 4 ≤ n) : Ordinary w C e B z (retained k z m) n := by
+  refine ⟨by omega,?_,?_⟩
+  · unfold retained
+    split_ifs <;> omega
+  by_cases hit : n % 3 = 0
+  · right
+    refine ⟨by omega,?_,?_,?_⟩
+    · unfold retained
+      split_ifs <;> omega
+    · unfold retained
+      split_ifs <;> omega
+    have prior : retained k z m (n-3) = k := by unfold retained; split_ifs <;> omega
+    rw [prior,retained_tail (by omega),ite_eq_left hit]
+    exact key
+  left
+  unfold retained
+  split_ifs <;> omega
 theorem retainedOnly (d : Signed (retained k z m) z n q r)
     (small : k < z) (high : z < m) (l : 4 ≤ n) (u : n < 11) :
     n = 10 ∧ q = 3 ∧ r = 0 := by
   have len := d.long
   have bit := d.tag
-  have room := d.fits
-  have first (lo : n + 1 + r ≤ 3 * q) : False := by
-    have eq := d.copies 0 (by omega) (by omega)
-    have km := small.trans high
-    rw [Nat.zero_add] at eq
-    change m = retained k z m q at eq
-    unfold retained at eq
-    split at eq
-    · omega
-    split at eq
-    · omega
-    omega
-  have later : 3 * q < n + 1 + r := lt_of_not_ge first
-  by_cases two : q = 2
-  · subst q
-    exfalso
-    by_cases tiny : n ≤ 5
-    · have eq := d.against (by omega)
-      rw [show n - 2 = 3 by omega] at eq
-      exact small.ne eq
-    by_cases early : n ≤ 7
-    · exact small.ne (d.copies 3 (by omega) (by omega))
-    by_cases eight : n = 8
-    · exact small.ne' (d.copies 4 (by omega) (by omega))
-    exact small.ne (d.copies 6 (by omega) (by omega))
-  have three : q = 3 := by omega
-  subst q
-  by_cases early : n + r ≤ 9
-  · exact False.elim (small.ne (d.copies 1 (by omega) (by omega)))
+  have inside := d.toTest.inside (by unfold retained; split_ifs <;> omega)
+  -- Drop m. From the next position on, k occurs once per three letters.
+  have t := d.toTest.suffix (x := fun i => retained k z m (i+1)) 1 (by omega) (fun _ _ => rfl)
+  have lock (i : ℕ) (pos : 0 < i) (_ : i+q < n-1)
+      (ne : retained k z m (i+1) ≠ z)
+      (eq : retained k z m (i+1) = retained k z m (i+q+1)) : 3 ∣ q := by
+    rw [retained_tail (by omega)] at ne eq
+    rw [retained_tail (by omega)] at eq
+    split_ifs at ne eq <;> first | contradiction | omega
+  obtain ⟨rfl,long⟩ : q = 3 ∧ 9 ≤ n-1+r := by
+    rcases t.cover z (by decide : 3 ≤ 3) (by omega) lock with ok|⟨eq,atPos⟩
+    · exact ok
+    change k = retained k z m (q+1) at eq
+    have two : q = 2 := by unfold retained at eq; split_ifs at eq <;> omega
+    subst q
+    have tiny : ¬ 2+2 < n-1 := fun fit => (by decide : 2 ≠ 3) (atPos 2 (by decide) fit small.ne)
+    have e := d.against (by omega)
+    rw [show n-2 = 3 by omega] at e
+    exact (small.ne e).elim
   by_cases nine : n = 9
   · subst n
     exact False.elim (small.ne (d.against (by omega)))
@@ -2587,9 +2569,7 @@ lemma retainedBan (k z m : ℕ) : ¬ Often (weight e) (retained k z m) 11 := by
   apply h.cube_free (a + 2) 3 (by decide)
   intro i hi
   rw [Nat.add_assoc a 2 i,Nat.add_assoc a (2 + i) 3,f _ (by omega),f _ (by omega)]
-  rcases show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega with
-    rfl|rfl|rfl|rfl|rfl|rfl
-  all_goals rfl
+  rw [retained_tail (by omega),retained_tail (by omega),show (2+i+3)%3 = (2+i)%3 by omega]
 theorem noRetained (v : LastRow w C e B z m N)
     (above : ∀ i, z < weight e i → weight e i = m)
     (key : Key w C e B z k k) (small : k < z) (high : z < m)
@@ -2607,7 +2587,7 @@ theorem noRetained (v : LastRow w C e B z m N)
     · exact h2
     exact h3
   obtain ⟨a,n,y,lo,hi,d⟩ := h.depart v above seed (by decide : 4 ≤ 11)
-    (h.retainedBan k z m) (fun _ => retainedStep key small)
+    (h.retainedBan k z m) (fun _ lo _ => retainedStep key small lo)
   obtain ⟨q,r,pay,_⟩ := h.nonlocalChange d
   obtain ⟨rfl,_,_⟩ := retainedOnly pay small high lo hi
   have second : Key w C e B z k (y 10) := by
@@ -2735,42 +2715,27 @@ lemma periodic (m : ℕ) (l : 0 < i) :
   · rw [entryLow _ _ _ (by omega) (by omega),entryLow _ _ _ l low,
       show (i + 3 * k) / 3 = i / 3 + k by omega,v.turn]
   rw [entryBase _ _ _ (by omega) (by omega),entryBase _ _ _ l low]
-lemma spelling (high : z < m) (fit : n ≤ 9 * k) :
-    OMA.CurlingCycle.Spelling (entryWord o z m) z n (3 * k) := by
-  have size := v.pos
-  have small (j : ℕ) := (v.stays j).2
-  refine ⟨by omega,by omega,(small 0).ne,?_,?_,?_⟩
-  · rw [entryBase o z m (n := 3 * k) (by omega) (by omega)]
-    exact high.ne'
-  · intro i p lo _ ne eq
-    have fi : i % 3 = 1 := by
-      by_contra bad
-      exact ne (entryBase _ _ _ lo bad)
-    have fj : (i + p) % 3 = 1 := by
-      by_contra bad
-      exact ne (eq.trans (entryBase _ _ _ (by omega) bad))
-    rw [entryLow _ _ _ lo fi,entryLow _ _ _ (by omega) fj,
-      show (i + p) / 3 = i / 3 + p / 3 by omega] at eq
-    obtain ⟨d,hit⟩ := v.unique _ _ eq
-    refine ⟨d,?_⟩
-    rw [Nat.mul_assoc,← hit]
-    omega
-  intro i lo _ first next
-  have no (j : ℕ) (l : 0 < j) (eq : entryWord o z m j = z) : j % 3 ≠ 1 := by
-    intro yes
-    rw [entryLow _ _ _ l yes] at eq
-    exact (small _).ne eq
-  have := no i lo first
-  have := no (i + 1) (by omega) next
-  rw [entryLow _ _ _ (by omega) (by omega)]
-  exact (small _).ne
-lemma only (high : z < m) (fit : n < 9 * k)
-    (d : Signed (entryWord o z m) z n q r) :
-    n + 1 = 9 * k ∧ q = 3 * k ∧ r = 1 := by
-  have tag := d.tag
-  rcases d.toTest.window (v.spelling high fit.le) with ⟨_,_,_,eq⟩|⟨eq,le⟩
-  · exact False.elim (high.ne' (show m = z from eq))
-  omega
+/-- Both placements of the low letters in successive triples give the
+same comparison. The initial high letter m cannot reappear inside the lap. -/
+lemma lapWindow (offset : ℕ) (high : z < m) (fit : n < 9 * k)
+    (t : OMA.CurlingCycle.Test
+      (fun i => if i = 0 then m else if i % 3 = offset then o (i / 3) else z) n q r) :
+    q = 3 * k ∧ n + 1 = 9 * k ∧ r = 1 := by
+  have := v.pos
+  have := t.long
+  rw [show 9*k = 3*(3*k) by omega]
+  apply t.last z (by omega) (by omega)
+  · have := (v.stays (q/3)).2
+    simp only [ite_eq_right (by omega : q ≠ 0)]
+    split_ifs <;> omega
+  intro i pos _ ne eq
+  rw [ite_eq_right pos.ne'] at ne eq
+  rw [ite_eq_right (by omega : i+q ≠ 0)] at eq
+  split_ifs at ne eq with l h
+  · rw [show (i+q)/3 = i/3 + q/3 by omega] at eq
+    obtain ⟨a,ha⟩ := v.unique _ _ eq
+    exact ⟨a,by rw [Nat.mul_assoc,← ha]; omega⟩
+  all_goals contradiction
 lemma ordinary (high : z < m) (fit : 2 ≤ n) :
     Ordinary w C e B z (entryWord o z m) n := by
   have small (j : ℕ) := (v.stays j).2
@@ -2825,7 +2790,7 @@ theorem exit (h : Stream w A C R S B M L e) (row : LastRow w C e B z m N)
   obtain ⟨a,n,y,_,hi,d⟩ := h.depart row above seed (by omega) (v.ban h high)
     (fun _ fit _ => v.ordinary high fit)
   obtain ⟨q,r,pay,last⟩ := h.nonlocalChange d
-  obtain ⟨end_,_,tag⟩ := v.only high hi pay
+  obtain ⟨_,end_,tag⟩ := v.lapWindow 1 high hi pay.toTest
   refine ⟨a + (n - 3),?_,?_,?_,?_⟩
   · rw [d.text _ (by omega),entryBase _ _ _ (by omega) (by omega)]
   · rw [show a + (n - 3) + 1 = a + (n - 2) by omega,d.text _ (by omega),
@@ -3177,37 +3142,6 @@ namespace Orbit
 variable {e : ℕ → ℤ}
 variable (v : Orbit w C e B g o z b k)
 include v
-lemma shifted (high : z < m) (fit : n ≤ 9 * k) :
-    OMA.CurlingCycle.Shifted (OMA.CurlingLaps.spelling o z m) z n (3 * k) := by
-  have size := v.pos
-  have small (j : ℕ) := (v.stays j).2
-  refine ⟨by omega,by omega,high.ne',rfl,small 0,rfl,?_,?_,?_,?_,?_⟩
-  · rw [shiftBase o z m (n := 3 * k) (by omega) (by omega)]
-    exact high.ne'
-  · intro i p lo _ ne eq
-    have fi : i % 3 = 2 := by
-      by_contra bad
-      exact ne (shiftBase _ _ _ lo bad)
-    have fj : (i + p) % 3 = 2 := by
-      by_contra bad
-      exact ne (eq.trans (shiftBase _ _ _ (by omega) bad))
-    rw [shiftLow _ _ _ lo fi,shiftLow _ _ _ (by omega) fj,
-      show (i + p) / 3 = i / 3 + p / 3 by omega] at eq
-    obtain ⟨d,hit⟩ := v.unique _ _ eq
-    refine ⟨d,?_⟩
-    rw [Nat.mul_assoc,← hit]
-    omega
-  · intro i lo _ first next
-    have no (j : ℕ) (l : 0 < j) (eq : OMA.CurlingLaps.spelling o z m j = z) : j % 3 ≠ 2 := by
-      intro yes
-      rw [shiftLow _ _ _ l yes] at eq
-      exact (small _).ne eq
-    have := no _ lo first
-    have := no _ (by omega) next
-    rw [shiftLow _ _ _ (by omega) (by omega)]
-    exact (small _).ne
-  · exact fun _ => shiftBase _ _ _ (by omega) (by omega)
-  exact fun _ => shiftBase _ _ _ (by omega) (by omega)
 lemma shiftedStep (m : ℕ) (fit : 3 ≤ n) :
     Ordinary w C e B z (OMA.CurlingLaps.spelling o z m) n := by
   have small (j : ℕ) := (v.stays j).2
@@ -3258,7 +3192,7 @@ lemma noShift (h : Stream w A C R S B M L e) (row : Upper w C e B M z m N)
   obtain ⟨_,n,_,_,hi,d⟩ := h.depart row.toLastRow row.above start
     (by omega : 3 ≤ 9 * k) (v.shiftedBan h row.high) (fun _ l _ => v.shiftedStep m l)
   obtain ⟨q,r,test,_⟩ := h.nonlocalChange d
-  obtain ⟨period,last,clip,_⟩ := test.toPaid.fromHigh (v.shifted row.high hi.le) row.high
+  obtain ⟨period,last,clip⟩ := v.lapWindow 2 row.high hi test.toTest
   have eq := test.against clip
   rw [shiftLow _ _ _ (by omega) (by omega)] at eq
   exact (v.stays _).2.ne eq

@@ -33,10 +33,29 @@ H2 中最值得比较的是两边都优先换站、且同类站最多连着出�
 还有几处可以把不同情形放在一起证明。
 
 - **H1 的首次上升**。从 `z` 第一次升到 `v` 时，`v` 可能恰好是最大值，也可能还没到顶。为了比较两条路线，只要能在任意晚的时候再找到一次 `v`，就能把它们移到足够靠后的位置。[这一步](Curling/Maximum.lean#L856)现在只用到 `v` 反复出现。后面真正用到大小关系时再分情况。
-- **H1 的六步和七步**。两个循环都从 `m z v z v v` 开始，七步循环在后面多一个 `b`。把周期记作 `P`，就能[一起检查第一次偏离的位置](Curling/Cycles.lean#L1553)。最后仍要分别说明为什么一个循环能向前追，另一个能往回找。
-- **H2 的两种低位出口**。沿同一段路径走，七条转移规则有五条证明相同。[共用引理](Curling/Switch.lean#L1942)只要求两个分支各自交代剩下的两条。在另一处，原来分别检查的六个前缀都能写成若干个 2 后接 `1 2 2 2 2 m`，[一条引理](Curling/Projection.lean#L2454)就够了。
+- **H1 的六步和七步**。两个循环都从 `m z v z v v` 开始，七步循环在后面多一个 `b`。把周期记作 `P`，就能[一起检查第一次偏离的位置](Curling/Cycles.lean#L1548)。最后仍要分别说明为什么一个循环能向前追，另一个能往回找。
+- **H2 的两种低位出口**。沿同一段路径走，七条转移规则有五条证明相同。[共用引理](Curling/Switch.lean#L1897)只要求两个分支各自交代剩下的两条。在另一处，原来分别检查的六个前缀都能写成若干个 2 后接 `1 2 2 2 2 m`，[一条引理](Curling/Projection.lean#L2456)就够了。
 
 选第一对路标时还有[四个二元算例](Curling/Binary.lean#L463)可以合并。把同一段 21 步的检查记录从两个不同位置开始循环读，就能核到第 65 格。第 66 格由三份相同的 21 格逼出 3。接下来只需证明[后面跟着 2 的片段会反复出现](Curling/Binary.lean#L155)。这里的 67 格数的是纸带上的整数，前面 36 趟数的是路标之间的回程。
+
+## H1 和 H2 怎样共用一条周期覆盖引理
+
+看一段回程记录。`X` 只在最前面出现，从第 1 格开始，预计每圈都是 `B A A`。
+
+```text
+格号    0   1 2 3   4 5 6   7
+标签    X | B A A | B A A | B
+```
+
+末尾两格 `A` 单独拿出来看，很难判断它们在一圈里的位置。`B` 就好认得多，每圈只有一个。第 7 格的 `B` 和第 4 格的 `B` 对齐，间距正好是一圈。
+
+[周期覆盖引理](Curling/Returns.lean#L1027)说的是怎样保证能找到这样的标签。设一圈长 $h\ge3$，只有一种标签可能在一圈内出现多次。若比较完全落在第 0 格之后，末尾三格里的每一格都能[找到相距 $p$ 的副本](Curling/Returns.lean#L1013)。向右找不到时就向左找。两种回程记录都不允许三个相同标签连在一起，所以这三格中至少有一个能确定位置。于是 $p$ 一定是 $h$ 的整数倍。观察范围最多三圈，又得容下至少两份（允许截去一格），所以 $p$ 只能是一圈。
+
+第 0 格需要单独检查。比如 `A B A` 的两个 `A` 相隔两格，中间的 `B` 并没有副本。反过来，如果第 0 格是独一无二的 `X`，就能排除这种比较。这时若还没看满三圈，[唯一可能的时刻](Curling/Returns.lean#L1051)是已经看到 $3h-1$ 格。上例中 $h=3$，恰好是八格。
+
+H1 用它合并了[两种错位排法](Curling/Traces.lean#L2720)，H2 的一留一换分支用它处理[六步](Curling/Mixed.lean#L458)、[七步](Curling/Mixed.lean#L3180)和[变长循环](Curling/Mixed.lean#L2941)。两边都换站的 36 趟筛选仍是另一段论证。
+
+如果一圈里有两种标签会重复呢？看 `X | A B A B C | A B A B`，每圈长 5，末尾四格却能按间距 2 对齐。只有 `C` 能确定位置，这次比较恰好没碰到它。这类情形还可以共用寻找副本的步骤，接着要另证比较覆盖了哪个位置。[四个 Lean 算例](scripts/Coverage.lean)检查的都是局部条件，未假定这些记录能由实际的卷曲数接龙生成。
 
 ## 本地复验
 
@@ -51,6 +70,7 @@ python scripts/check_examples.py
 python scripts/check_circle.py
 python scripts/check_return_windows.py
 lake env lean scripts/Window35.lean
+lake env lean scripts/Coverage.lean
 ```
 
 在装有 bubblewrap 的 Linux 上，运行 `python3 scripts/comparator.py` 即可做沙箱复验。也可以打开 [GitHub Actions](https://github.com/Qwert-ly/curling-number-conjecture/actions/workflows/ci.yml?query=branch%3Amain)，点进对应提交的运行摘要，查看 `sandboxed: true`、五项定理和三个内核的结果。

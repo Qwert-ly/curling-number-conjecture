@@ -335,6 +335,68 @@ late. It still occurs infinitely often. In **H2**, both $AA$ and $CC$
 occur arbitrarily late. The formal split is [`Actual.protocol`](../Curling/Protocol.lean#L318).
 These are the station cases of [R3](R3_MAP.md).
 
+### A common overlap argument for H1 and H2
+
+In either case we sometimes know the beginning of a periodic pattern of
+return labels, with one exceptional symbol at position zero. Suppose the
+proposed period is $h$. How much of the pattern could a competing copy
+with a different period $p$ cover?
+
+Consider this example with $h=3$. We have read eight labels, including
+the exceptional $X$. The last three we see are $A,A,B$.
+
+```text
+index   0   1 2 3   4 5 6   7
+label   X | B A A | B A A | B
+```
+
+The label $A$ occupies two places in each cycle. The $B$ at position 7
+has only one possible place. Its partner at position 4 fixes the phase.
+The general argument explains why a comparison staying inside the
+periodic part must find such a label.
+
+Write $d_0,\ldots,d_{n-1}$ for the visible prefix. The
+[comparison conditions](../Curling/Returns.lean#L944) have $p\ge2$,
+$r\in\{0,1\}$ and $2p\le n+r$. The flag $r$ accounts for a clipped
+copy. We know $d_i=d_{i+p}$ whenever
+$n+1+r\le i+3p$ and $i+p<n$. In both [H1](../Curling/Traces.lean#L1242)
+and [H2](../Curling/Projection.lean#L376) the actual return code is
+cube-free. In particular, three consecutive labels cannot all be equal.
+
+Assume $3\le h$, $n\le3h$, and that every label except possibly one,
+$W$, fixes the phase. More precisely, for $0<i<i+p<n$, a match
+$d_i=d_{i+p}\ne W$ implies $h\mid p$.
+
+* **Internal comparison.** If $3p\le n+r$, each of the last three
+  positions has a [partner](../Curling/Returns.lean#L1013) at distance
+  $p$ with both indices positive. Use the partner on the right if it
+  fits. Otherwise use the one on the left. At least one of the three
+  labels differs from $W$, so $h\mid p$. Since $0<2p\le3h+1<4h$,
+  we get $p=h$.
+* **Comparison reaching the start.** If $3p>n+r$, the copy equation
+  at zero gives $d_0=d_p$. When $d_0$ is unique this is impossible.
+  In general the exception matters. The prefix $A,B,A$ with $p=2$ and
+  $r=1$ compares only the two $A$'s. It leaves the $B$ uncovered.
+
+Thus [`Test.cover`](../Curling/Returns.lean#L1027) gives a sharp
+[last-position rule](../Curling/Returns.lean#L1051) when $d_0\ne d_p$
+and $n<3h$. Then $3h\le n+r$ forces $n=3h-1$ and $r=1$. The
+[Lean examples](../scripts/Coverage.lean) check both prefixes above
+and show why the prohibition on three equal labels is needed.
+
+In H1 this removes the separate case analysis for [two placements of
+the low labels](../Curling/Traces.lean#L2720) in groups of three.
+In H2 the [six-letter](../Curling/Mixed.lean#L458),
+[seven-letter](../Curling/Mixed.lean#L3180) and [variable-length](../Curling/Mixed.lean#L2941)
+patterns use the same argument.
+
+**Why only one exceptional label?** In `X | A B A B C | A B A B` the
+cycle has length five. The last four labels allow a clipped comparison
+at distance two. Neither $A$ nor $B$ fixes the phase, and the comparison
+misses $C$. The [partner argument](../Curling/Maximum.lean#L2183) still
+applies when we can identify a particular position inside the overlap.
+This example only concerns the local comparison conditions.
+
 ## 5. H1 — one marker is isolated
 
 **Task.** Exclude every infinite sequence of return lengths between
@@ -386,7 +448,7 @@ intermediate labels](../Curling/FirstRise.lean#L189) in one argument.
 The case $v=m$ takes four separate arguments about terminal pairs,
 lower jumps and intermediate or steep configurations. They use
 comparisons of rotations and of copies cut by a return boundary.
-See [`firstRise`](../Curling/Routes.lean#L2426), [`noLast`](../Curling/Maximum.lean#L3362) and the
+See [`firstRise`](../Curling/Routes.lean#L2410), [`noLast`](../Curling/Maximum.lean#L3346) and the
 [four subsidiary cases](R3_MAP.md).
 
 This leaves $z<v<m$. At a doubled $v$ the relevant next label $b$
@@ -414,10 +476,10 @@ A clipped copy of period two can reach the second $v$ in the final $vv$,
 which the [local transition rule](../Curling/Cycles.lean#L1264) handles.
 The boundary case has $n=3P-1$ and $d=P-2$. Then position $n-1$ is
 $d+2P$, an $m$. In precisely these cases we already know that $m$
-must be followed by $z$, so [the supposed difference vanishes](../Curling/Cycles.lean#L1553).
+must be followed by $z$, so [the supposed difference vanishes](../Curling/Cycles.lean#L1548).
 This accounts for both offsets, 4 and 5, in the same calculation.
 
-See [`noSix`](../Curling/Cycles.lean#L1768), [`noSevenEnd`](../Curling/Cycles.lean#L1203) and the short assembly
+See [`noSix`](../Curling/Cycles.lean#L1763), [`noSevenEnd`](../Curling/Cycles.lean#L1203) and the short assembly
 [`Isolated.no_isolated`](../Curling/Termination.lean#L18).
 
 
@@ -446,7 +508,7 @@ proofs.
 
 Here is one example of how the proof avoids checking similar words
 separately. In a case with unequal run bounds, [six short lists of run
-lengths](../Curling/Projection.lean#L2454) have the form $2^a\,1\,2^4\,m$
+lengths](../Curling/Projection.lean#L2456) have the form $2^a\,1\,2^4\,m$
 with $0\le a\le5$ and $m>2$. Here powers denote repetition. Could the
 first $q$ entries agree with the next $q$, as far as both lists extend,
 for an even $q$ between 4 and the length minus one? For $q=4$ the lone
@@ -521,8 +583,8 @@ segments. Write $W$ and $D$ for the labels of returns with two and one
 intervening markers, respectively. Five of the seven moves follow from
 the path and the common low-exit hypotheses. Each argument only has
 to show that $WD$ leads to $W$ and $DWW$ returns to the start of the
-path. [These seven moves](../Curling/Switch.lean#L1942) then
-[determine the next label](../Curling/Switch.lean#L1865) at every phase.
+path. [These seven moves](../Curling/Switch.lean#L1897) then
+[determine the next label](../Curling/Switch.lean#L1820) at every phase.
 
 Here the hard part is to account for disagreements that may reach into
 an arbitrarily remote past. A 3 at a fork requires a cube. Following a
@@ -537,8 +599,8 @@ $0,1,2,3$ intervening $C$ markers. The `J` and `D` cases require an
 earlier source. The other two can serve as their own sources.
 The enforced adjacency of `D` and `N` is one of the extra constraints
 used in proving that these assignments do not collide. See
-[`sourceJ`](../Curling/Switch.lean#L2207), [`sourceD`](../Curling/Switch.lean#L2236), [`Bill.unique`](../Curling/Switch.lean#L2097) and
-[`four`](../Curling/Mixed.lean#L3864). Different subcases require different comparisons.
+[`sourceJ`](../Curling/Switch.lean#L2162), [`sourceD`](../Curling/Switch.lean#L2191), [`Bill.unique`](../Curling/Switch.lean#L2052) and
+[`four`](../Curling/Mixed.lean#L3764). Different subcases require different comparisons.
 The following counting lemma explains why this effort pays off.
 
 ## 7. Counting arrows across one cut

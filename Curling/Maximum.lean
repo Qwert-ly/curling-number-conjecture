@@ -1757,17 +1757,7 @@ lemma shiftPosition (d : Anchored w C e B M z m) (v : Orbit w C e B g o z b k)
     (cp : ∀ i, i < n → x i = OMA.CurlingLaps.spelling o z m i)
     (win : F3Trace.Window w C e (a + n) j p s f B q r) (long : 2 ≤ q) :
     q = 3 * k ∧ n + 1 = 9 * k ∧ r = 1 := by
-  have paid := h.chosenTest c win long
-  have test : Test (OMA.CurlingLaps.spelling o z m) n q r := by
-    refine ⟨paid.tag,paid.long,paid.fits,?_⟩
-    intro i l u
-    rw [← cp i (by omega),← cp (i + q) u]
-    exact paid.copies _ l u
-  have shape := v.shifted d.rise.lt hi.le
-  rcases test.shifted shape with ⟨bad,_⟩|⟨eq,l⟩
-  · exact False.elim (d.rise.lt.not_ge (bad.le.trans shape.two.le))
-  have := win.small
-  omega
+  exact v.lapWindow 2 d.rise.lt hi ((h.chosenTest c win long).prefix_eq cp)
 lemma shiftExit (d : Anchored w C e B M z m) (v : Orbit w C e B g o z b k)
     (tr : Triple (weight e) m z b) :
     ∃ n x a j p s f, n + 1 = 9 * k ∧ Often (weight e) x (n + 1) ∧
@@ -2190,7 +2180,7 @@ lemma notWhole : q ≠ p := by
     exact v.start.ne' e
   apply (clip (by omega)).1
   rw [cp _ (by omega),show n - p = 2 * p - 1 by omega,v.first.2.2]
-lemma missed (pos : 0 < i) (fit : i < n)
+lemma missed (fit : i < n)
     (mark : highWord z m r b s p i = r ∨ highWord z m r b s p i = b)
     (left : 3 * q < n + 1 + t) : i + 3 * q < n + 1 + t := by
   have := u.long
@@ -2198,15 +2188,10 @@ lemma missed (pos : 0 < i) (fit : i < n)
   have := u.fits
   by_contra! le
   apply v.notWhole u hi cp clip
-  by_cases early : i + q < n
-  · have eq := u.copies i le early
-    rw [cp _ fit,cp _ early] at eq
-    exact v.samePhase pos (by omega) (by omega) mark eq
-  have eq := u.copies (i - q) (by omega) (by omega)
-  rw [show i - q + q = i by omega,cp _ (by omega),cp _ fit] at eq
-  rw [← eq] at mark
-  apply v.samePhase (by omega) (by omega) (by omega) mark
-  rwa [show i - q + q = i by omega]
+  obtain ⟨j,pos,fit,same,copy⟩ := u.partner (by omega) le fit
+  rw [cp _ (by omega),cp _ (by omega)] at same
+  rw [cp _ (by omega),cp _ (by omega)] at copy
+  exact v.samePhase pos (by omega) (by omega) (by rwa [same]) copy
 theorem highTest (rt : Root p k) (lo : k < n) (end_ : n ≤ k + p) :
     (n = 3 ∧ q = 2 ∧ t = 1 ∧ x 0 = x 2) ∨
     (n = k + 6 ∧ q = 2 ∧ t = 0) := by
@@ -2217,11 +2202,10 @@ theorem highTest (rt : Root p k) (lo : k < n) (end_ : n ≤ k + p) :
   by_cases left : 3 * q < n + 1 + t
   · right
     obtain ⟨zero,_,_,_,four,_,six,_⟩ := v.block rt
-    have pos : 0 < k := by unfold Root at rt; omega
-    have near := v.missed u hi cp clip pos lo (.inl zero) left
+    have near := v.missed u hi cp clip lo (.inl zero) left
     have far : n ≤ k + 6 := by
       by_contra! bad
-      have := v.missed u hi cp clip (by omega) bad (.inr six) left
+      have := v.missed u hi cp clip bad (.inr six) left
       omega
     have two : q = 2 := by omega
     by_cases tag : t = 1

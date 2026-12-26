@@ -1379,21 +1379,10 @@ lemma lastPair (a : ℕ) :
   exact ⟨l,Or.inl m⟩
 lemma spelling (stop : n ≤ 3 * k) (change : a ≠ roll z s a k) :
     Spelling (roll z s a) z n k := by
-  refine ⟨v.size,stop,by rw [(v.introWord a).1]; exact v.low.ne,change,?_,?_⟩
-  · intro i p hi _ ne same
-    apply v.path.unique i p hi
-    rw [Track.letter i hi ne,Track.letter (a:=a) (z:=z) (s:=s) (i + p) (by omega) (same ▸ ne),same]
-  intro i pos _ one two three
-  have d := v.readStep a i (by omega)
-  dsimp only at d
-  rw [one,two,three] at d
-  rcases d with ⟨bad,_⟩|⟨_,_,bad,_⟩|⟨_,_,_,h,hit⟩
-  · exact bad rfl
-  · exact v.low.ne' bad
-  rcases v.toRoute.out _ h with regular|irregular
-  · exact (v.toRoute.bound _ regular).ne' hit
-  have := v.lt.trans v.low
-  omega
+  refine ⟨v.size,stop,by rw [(v.introWord a).1]; exact v.low.ne,change,?_⟩
+  intro i p hi _ ne same
+  apply v.path.unique i p hi
+  rw [Track.letter i hi ne,Track.letter (a:=a) (z:=z) (s:=s) (i + p) (by omega) (same ▸ ne),same]
 end Track
 end OMA.CurlingLaps
 
@@ -1417,12 +1406,7 @@ lemma Atlas.test (v : Atlas w C e B M z t y k g s) (stop : n ≤ 3 * k)
     (d : Test x n q r) :
     (n = 3 ∧ q = 2 ∧ r = 1 ∧ roll z s b 0 = roll z s b 2) ∨
       (q = k ∧ 3 * k ≤ n + r) := by
-  have hit : Test (roll z s b) n q r := by
-    refine ⟨d.tag,d.long,d.fits,?_⟩
-    intro i l hi
-    rw [← agree i (by omega),← agree (i + q) hi]
-    exact d.copies _ l hi
-  exact hit.window (v.route.spelling stop (by rwa [v.entry b]))
+  exact (d.prefix_eq agree).window (v.route.spelling stop (by rwa [v.entry b]))
 namespace Stream
 variable (h : Stream w A C R S B M L e)
 include h

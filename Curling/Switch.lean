@@ -1631,11 +1631,6 @@ lemma phase_at (lo : δ ≤ i) :
       i = δ+2*(n+6)+phase n δ i := by
   unfold phase
   split_ifs <;> omega
-lemma phase_next (lo : δ ≤ i) (hi : i+1 < δ+3*(n+6)) :
-    phase n δ (i+1) = phase n δ i + 1 ∨
-      (phase n δ i = n+5 ∧ phase n δ (i+1) = 0) := by
-  unfold phase
-  split_ifs <;> omega
 lemma phase_step (lo : δ ≤ i) (hi : i < δ+2*(n+6)) :
     phase n δ (i+(n+6)) = phase n δ i := by
   unfold phase
@@ -1672,7 +1667,7 @@ lemma two : wheel b n δ X W D 0 ≠ wheel b n δ X W D 2 := by
   · exact (h.away _ lo).2.symm
   · omega
   exact h.different
-lemma same_face (_hi : i ≤ n+5) (_hj : j ≤ n+5)
+lemma same_face
     (ne : face b n W D i ≠ W) (eq : face b n W D i = face b n W D j) : i = j := by
   unfold face at ne eq
   by_cases li : i ≤ n
@@ -1690,60 +1685,25 @@ lemma same_face (_hi : i ≤ n+5) (_hj : j ≤ n+5)
   · exact ((h.away j lj).2 eq.symm).elim
   · omega
   exact (h.different eq).elim
-lemma atW (hi : i ≤ n+5) (eq : face b n W D i = W) :
-    i = n+1 ∨ i = n+2 ∨ i = n+4 ∨ i = n+5 := by
-  unfold face at eq
-  split_ifs at eq with lo
-  · exact ((h.away _ lo).1 eq).elim
-  · exact (h.different eq).elim
-  omega
-end Plan
-end OMA.CurlingWheel
-
-namespace OMA.CurlingWheel
-open CurlingWords CurlingCycle
-variable {b : Seq} {n δ X W D i j t q r : ℕ}
-namespace Plan
-variable (h : Plan b n δ X W D)
-include h
-lemma unique_shift (pos : 0 < i) (hi : i+q < 3*(n+6))
-    (ne : wheel b n δ X W D i ≠ W)
-    (same : wheel b n δ X W D i = wheel b n δ X W D (i+q)) : n+6 ∣ q := by
-  unfold wheel at ne same
-  rw [ite_eq_right pos.ne'] at ne same
-  rw [ite_eq_right (by omega)] at same
-  have f : phase n δ i < n+6 := phase_size (by omega)
-  have g : phase n δ (i+q) < n+6 := phase_size (by omega)
-  have eq := h.same_face (by omega) (by omega) ne same
-  have := h.shift
-  have := phase_at (n := n) (show δ ≤ i by omega)
-  have := phase_at (n := n) (show δ ≤ i+q by omega)
+/-- A match outside W fixes the phase for any start of the periodic part. -/
+lemma phase_dvd {a : ℕ} (pos : a ≤ i)
+    (ne : face b n W D (phase n a i) ≠ W)
+    (same : face b n W D (phase n a i) = face b n W D (phase n a (i+q))) :
+    n+6 ∣ q := by
+  have eq := h.same_face ne same
+  have := phase_at (n := n) pos
+  have := phase_at (n := n) (show a ≤ i+q by omega)
   rcases (show q = 0 ∨ q = n+6 ∨ q = 2*(n+6) by omega) with a|a|a
   · exact ⟨0,by omega⟩
   · exact ⟨1,by omega⟩
   exact ⟨2,by omega⟩
-lemma cannot_run (pos : 0 < i) (hi : i+2 < 3*(n+6))
-    (x : wheel b n δ X W D i = W) (y : wheel b n δ X W D (i+1) = W)
-    (z : wheel b n δ X W D (i+2) = W) : False := by
-  have := h.shift
-  have f (k : ℕ) (lo : i ≤ k) (le : k ≤ i+2)
-      (eq : wheel b n δ X W D k = W) :
-      phase n δ k = n+1 ∨ phase n δ k = n+2 ∨
-        phase n δ k = n+4 ∨ phase n δ k = n+5 := by
-    rw [wheel,ite_eq_right (by omega)] at eq
-    have l : phase n δ k < n+6 := phase_size (by omega)
-    exact h.atW (by omega) eq
-  have := f i le_rfl (by omega) x
-  have := f (i+1) (by omega) (by omega) y
-  have := f (i+2) (by omega) le_rfl z
-  have := phase_next (n := n) (show δ ≤ i by omega) (by omega)
-  have : phase n δ (i+1+1) = phase n δ (i+2) := rfl
-  have := phase_next (n := n) (show δ ≤ i+1 by omega) (by omega)
-  omega
-lemma spelling (stop : t ≤ 3*(n+6)) : Spelling (wheel b n δ X W D) W t (n+6) :=
-  ⟨by omega,stop,h.first,h.changed,
-    fun _ _ pos hi => h.unique_shift pos (hi.trans_le stop),
-    fun _ pos hi => h.cannot_run pos (hi.trans_le stop)⟩
+lemma spelling (stop : t ≤ 3*(n+6)) : Spelling (wheel b n δ X W D) W t (n+6) := by
+  refine ⟨by omega,stop,h.first,h.changed,?_⟩
+  intro i q pos _ ne same
+  unfold wheel at ne same
+  rw [ite_eq_right pos.ne'] at ne same
+  rw [ite_eq_right (by omega)] at same
+  exact h.phase_dvd (h.shift.trans pos) ne same
 lemma nearEnd (lo : 2*(n+6) ≤ i+1) (hi : i ≤ 2*(n+6))
     (short : i < 2*(n+6)+δ) : wheel b n δ X W D i = W := by
   have := h.shift
@@ -1813,13 +1773,8 @@ lemma localWheel (maximal : cap w C S = 2) (c : Circuit w C e price Q b J n δ X
     (v : Bid w A e (spanLabel e) y a t i l p s f B q r) : q = 1 := by
   by_contra! bad
   have := v.positive
-  have test := v.test h.literal (by omega)
-  have obs : OMA.CurlingCycle.Test (wheel b n δ X (Q 2) (Q 1)) t q r := by
-    refine ⟨test.tag,test.long,test.fits,?_⟩
-    intro k lo hi
-    rw [← prefix_ k (by omega),← prefix_ (k+q) hi]
-    exact test.copies k lo hi
-  obtain ⟨size,bound,mid⟩ := c.toPlan.window stop obs
+  have test := v.test h.literal h.actual h.basic (by omega)
+  obtain ⟨size,bound,mid⟩ := c.toPlan.window stop (test.prefix_eq prefix_)
   have := v.tag
   have atW : spanLabel e (a+t-q) = Q 2 := by
     rw [show a+t-q = a+(t-q) by omega,v.agree _ (by omega),prefix_ _ (by omega),mid]

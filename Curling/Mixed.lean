@@ -453,39 +453,22 @@ lemma repeats (pos : 0 < i) :
     six X W J N δ i = six X W J N δ (i+6) := by
   unfold six
   rw [ite_eq_right pos.ne',ite_eq_right (show i+6 ≠ 0 by omega),show (i+6+δ)%6 = (i+δ)%6 by omega]
-namespace Pattern
-variable (h : Pattern X W J N)
-include h
-lemma unique (pos : 0 < i) : six X W J N δ 0 ≠ six X W J N δ i := by
-  unfold six
-  rw [ite_eq_left rfl,ite_eq_right pos.ne']
-  split_ifs
-  · exact h.third
-  · exact h.second
-  exact h.first
-lemma aligned (pos : 0 < i) (eq : six X W J N δ i = six X W J N δ (i+q)) :
-    q%6 = 0 ∨ ((i+δ)%3 ≠ 0 ∧ (i+q+δ)%3 ≠ 0) := by
-  have := h.small
-  have := h.big
-  unfold six at eq
-  rw [ite_eq_right pos.ne',ite_eq_right (show i+q ≠ 0 by omega)] at eq
-  split_ifs at eq <;> omega
-lemma window (stop : t ≤ 18) (test : Test (six X W J N δ) t q r) :
+/-- Both orders of the six-letter word use only these inequalities.
+In particular the reflected case needs no relabelling. -/
+lemma sixWindow (xw : X ≠ W) (xj : X ≠ J) (xn : X ≠ N) (jn : J ≠ N)
+    (stop : t ≤ 18) (test : Test (six X W J N δ) t q r) :
     q = 6 ∧ 18 ≤ t+r := by
-  have := test.fits
-  have := test.tag
   have := test.long
-  have lb : 3*q < t+1+r := by
-    by_contra! bad
-    exact h.unique (by omega : 0 < 0+q) (test.copies 0 (by omega) (by omega))
-  let a := t+1+r-3*q
-  have one := h.aligned (by omega : 0 < a) (test.copies a (by omega) (by omega))
-  have two := h.aligned (by omega : 0 < a+1) (test.copies (a+1) (by omega) (by omega))
-  by_cases small : q = 2
-  · omega
-  have three := h.aligned (by omega : 0 < a+2) (test.copies (a+2) (by omega) (by omega))
-  omega
-end Pattern
+  have lock (i : ℕ) (pos : 0 < i) (_ : i+q < t) (ne : six X W J N δ i ≠ W)
+      (eq : six X W J N δ i = six X W J N δ (i+q)) : 6 ∣ q := by
+    unfold six at ne eq
+    rw [ite_eq_right pos.ne'] at ne eq
+    rw [ite_eq_right (show i+q ≠ 0 by omega)] at eq
+    split_ifs at ne eq <;> omega
+  rcases test.cover W (by decide : 3 ≤ 6) stop lock with ok|⟨eq,_⟩
+  · exact ok
+  rw [six,ite_eq_left rfl,six,ite_eq_right (show q ≠ 0 by omega)] at eq
+  split_ifs at eq <;> contradiction
 end OMA.CurlingSix
 
 namespace OMA.CurlingProof.Alternating
@@ -509,13 +492,9 @@ lemma sixPay (pat : Pattern X (Q H) J (Q (cap w C S))) (shift : δ = 0 ∨ δ = 
     (stop : t ≤ 18) (pre : ∀ k, k < t → y k = six X (Q H) J (Q (cap w C S)) δ k)
     (v : Bid w A e (spanLabel e) y a t i l p s f B q r) (big : 2 ≤ q) :
     t = 18 ∧ q = 6 ∧ r = 0 := by
-  have test := v.test h.literal big
-  have obs : OMA.CurlingCycle.Test (six X (Q H) J (Q (cap w C S)) δ) t q r := by
-    refine ⟨test.tag,test.long,test.fits,?_⟩
-    intro k lo hi
-    rw [← pre k (by omega),← pre (k+q) hi]
-    exact test.copies k lo hi
-  obtain ⟨rfl,bound⟩ := pat.window stop obs
+  have test := v.test h.literal h.actual h.basic big
+  obtain ⟨rfl,bound⟩ := sixWindow pat.first pat.second pat.third (pat.small.trans pat.big).ne
+    stop (test.prefix_eq pre)
   have := v.tag
   by_cases zero : r = 0
   · exact ⟨by omega,rfl,zero⟩
@@ -2959,73 +2938,17 @@ lemma unique (pos : 0 < i) : track b n N W D i ≠ N := by
   · exact h.away _ lo
   · exact h.first.ne
   exact h.high.ne
-lemma notRun (pos : 0 < i) (hi : i+2 < 3*(n+6)) (x : track b n N W D i = W)
-    (u : track b n N W D (i+1) = W) (z : track b n N W D (i+2) = W) : False := by
-  by_cases one : i = 1
-  · subst i
-    have start : track b n N W D 2 = b 0 := by
-      rw [track,ite_eq_right (by omega),ite_eq_right (by omega),face,
-        show phase n 2 2 = 0 by unfold phase; split_ifs <;> omega,ite_eq_left (by omega)]
-    exact (h.plan.away 0 (by omega)).1 (start.symm.trans u)
-  have f (k : ℕ) (lo : i ≤ k) (le : k ≤ i+2) (eq : track b n N W D k = W) :
-      phase n 2 k = n+1 ∨ phase n 2 k = n+2 ∨
-      phase n 2 k = n+4 ∨ phase n 2 k = n+5 := by
-    rw [track,ite_eq_right (by omega),ite_eq_right (by omega)] at eq
-    have lim : phase n 2 k < n+6 := phase_size (by omega)
-    exact h.plan.atW (by omega) eq
-  have := f i le_rfl (by omega) x
-  have := f (i+1) (by omega) (by omega) u
-  have := f (i+2) (by omega) le_rfl z
-  have := phase_next (n := n) (show 2 ≤ i by omega) (by omega)
-  have := phase_next (n := n) (show 2 ≤ i+1 by omega) (by omega)
-  have : phase n 2 (i+1+1) = phase n 2 (i+2) := rfl
-  omega
-lemma same (pos : 0 < i) (hi : i+q < 3*(n+6)) (ne : track b n N W D i ≠ W)
-    (eq : track b n N W D i = track b n N W D (i+q)) (big : 2 ≤ q)
-    (fit : 3*q ≤ 3*(n+6)) : q = n+6 := by
-  have : i ≠ 1 := by intro hit; subst i; exact ne rfl
-  rw [track,ite_eq_right (by omega),ite_eq_right (by omega)] at ne eq
-  rw [track,ite_eq_right (by omega),ite_eq_right (by omega)] at eq
-  have f : phase n 2 i < n+6 := phase_size (by omega)
-  have g : phase n 2 (i+q) < n+6 := phase_size (by omega)
-  have := h.plan.same_face (by omega) (by omega) ne eq
-  have := phase_at (n := n) (show 2 ≤ i by omega)
-  have := phase_at (n := n) (show 2 ≤ i+q by omega)
-  omega
-end Track
-end OMA.CurlingWheel
-
-namespace OMA.CurlingWheel
-open CurlingWords CurlingCycle
-variable {b y : Seq} {n N W D i j t q r : ℕ}
-namespace Track
-variable (h : Track b n N W D)
-include h
 lemma window (stop : t < 3*(n+6)) (test : Test (track b n N W D) t q r) :
     q = n+6 ∧ t+1 = 3*(n+6) ∧ r = 1 ∧ track b n N W D (t-q) = D := by
   have := test.long
-  have := test.tag
-  have := test.fits
-  have size : 3*q ≤ t+r := by
-    by_contra! bad
-    have eq : N = track b n N W D (0+q) := test.copies 0 (by omega) (by omega)
-    exact h.unique (by omega : 0 < 0+q) eq.symm
-  let a := t+1+r-3*q
-  have sa : 0 < a := by omega
-  have first := test.copies a (by omega) (by omega)
-  have second := test.copies (a+1) (by omega) (by omega)
-  have step : q = n+6 := by
-    by_cases one : track b n N W D a = W
-    · by_cases two : track b n N W D (a+1) = W
-      · have third := h.notRun sa (by omega) one two
-        by_cases eq : q = 2
-        · subst q
-          exact (third (first.symm.trans one)).elim
-        exact h.same (i := a+2) (by omega) (by omega) third
-          (test.copies _ (by omega) (by omega)) test.long (by omega)
-      exact h.same (by omega) (by omega) two second test.long (by omega)
-    exact h.same sa (by omega) one first test.long (by omega)
-  refine ⟨step,by omega,by omega,?_⟩
+  have period : q = n+6 ∧ t+1 = 3*(n+6) ∧ r = 1 := by
+    apply test.last W (by omega) stop (h.unique (by omega : 0 < q)).symm
+    intro i pos _ ne eq
+    have : i ≠ 1 := by intro hit; subst i; exact ne rfl
+    rw [track,ite_eq_right (by omega),ite_eq_right (by omega)] at ne eq
+    rw [track,ite_eq_right (by omega),ite_eq_right (by omega)] at eq
+    exact h.plan.phase_dvd (by omega : 2 ≤ i) ne eq
+  refine ⟨period.1,period.2.1,period.2.2,?_⟩
   rw [track,ite_eq_right (by omega),ite_eq_right (by omega),face,
     show phase n 2 (t-q) = n+3 by unfold phase; split_ifs <;> omega,
     ite_eq_right (by omega),ite_eq_left rfl]
@@ -3192,13 +3115,8 @@ lemma trackLocal (c : Passage w A C e price Q b J n (Q (cap w C S)) α)
     (v : Bid w A e (spanLabel e) y a t i l p s f B q r) : q = 1 := by
   by_contra! bad
   have := v.positive
-  have test := v.test h.literal (by omega)
-  have obs : OMA.CurlingCycle.Test (track b n (Q (cap w C S)) (Q 2) (Q 1)) t q r := by
-    refine ⟨test.tag,test.long,test.fits,?_⟩
-    intro k lo hi
-    rw [← pre k (by omega),← pre (k+q) hi]
-    exact test.copies k lo hi
-  obtain ⟨size,last,rfl,d⟩ := c.toTrack.window stop obs
+  have test := v.test h.literal h.actual h.basic (by omega)
+  obtain ⟨size,last,rfl,d⟩ := c.toTrack.window stop (test.prefix_eq pre)
   refine h.noPartialD v.win ?_ (scope _ (v.agree _ le_rfl))
   rw [show a+t-q = a+(t-q) by omega,v.agree _ (by omega),pre _ (by omega),d]
 end ExtendedLow
@@ -3259,45 +3177,31 @@ lemma repeats (pos : 0 < i) :
 namespace Rhythm
 variable (h : Rhythm W J D N)
 include h
-lemma aligned (pos : 0 < i)
-    (eq : seven X W J D N d i = seven X W J D N d (i+q)) :
-    q%7 = 0 ∨ ((i+d)%7 ≠ 0 ∧ (i+d)%7 ≠ 3 ∧ (i+d)%7 ≠ 6 ∧
-      (i+q+d)%7 ≠ 0 ∧ (i+q+d)%7 ≠ 3 ∧ (i+q+d)%7 ≠ 6) := by
-  obtain ⟨_,_,_⟩ := h
-  unfold seven at eq
-  rw [ite_eq_right pos.ne',ite_eq_right (show i+q ≠ 0 by omega)] at eq
-  split_ifs at eq <;> omega
-lemma positive (stop : t ≤ 21) (lb : 3*q ≤ t+r)
-    (test : Test (seven X W J D N d) t q r) :
-    q = 7 ∧ 21 ≤ t+r := by
-  have := test.tag
-  have := test.long
-  let a := t+1+r-3*q
-  have one := h.aligned (by omega : 0 < a) (test.copies a (by omega) (by omega))
-  have two := h.aligned (by omega : 0 < a+1) (test.copies (a+1) (by omega) (by omega))
-  by_cases small : q = 2
-  · omega
-  have three := h.aligned (by omega : 0 < a+2) (test.copies (a+2) (by omega) (by omega))
-  omega
 lemma window (stop : t ≤ 21)
     (phase : (d = 0 ∧ W < X ∧ (X ≠ N ∨ t ≤ 7)) ∨ (d = 2 ∧ X = D) ∨ (d = 6 ∧ X ≠ D))
     (test : Test (seven X W J D N d) t q r) :
     (q = 7 ∧ 21 ≤ t+r) ∨ (d = 6 ∧ q = 2 ∧ t = 3 ∧ r = 1) := by
-  by_cases lb : 3*q ≤ t+r
-  · exact Or.inl (h.positive stop lb test)
   have := test.fits
   have := test.tag
   have := test.long
-  have eq := test.copies 0 (by omega) (by omega)
-  rw [Nat.zero_add,seven,ite_eq_left rfl,seven,ite_eq_right (show q ≠ 0 by omega)] at eq
-  have := h.small
-  have := h.mid
-  have := h.big
+  obtain ⟨small,mid,big⟩ := h
+  have lock (i : ℕ) (pos : 0 < i) (_ : i+q < t) (ne : seven X W J D N d i ≠ W)
+      (eq : seven X W J D N d i = seven X W J D N d (i+q)) : 7 ∣ q := by
+    unfold seven at ne eq
+    rw [ite_eq_right pos.ne'] at ne eq
+    rw [ite_eq_right (show i+q ≠ 0 by omega)] at eq
+    split_ifs at ne eq <;> omega
+  rcases test.cover W (by decide : 3 ≤ 7) stop lock with ok|⟨eq,atPos⟩
+  · exact .inl ok
   right
-  by_cases fit : 1+q < t
-  · have one := h.aligned (by omega : 0 < 1) (test.copies 1 (by omega) fit)
-    rcases phase with ⟨rfl,_,_⟩|⟨rfl,_⟩|⟨rfl,_⟩ <;> split_ifs at eq <;> omega
-  rcases phase with ⟨rfl,_,_⟩|⟨rfl,_⟩|⟨rfl,_⟩ <;> split_ifs at eq <;> omega
+  have first : 1+q < t → seven X W J D N d 1 ≠ W → q = 7 := atPos 1 (by decide)
+  rw [seven,ite_eq_left rfl,seven,ite_eq_right (show q ≠ 0 by omega)] at eq
+  rcases phase with ⟨rfl,_,_⟩|⟨rfl,_⟩|⟨rfl,_⟩
+  · split_ifs at eq <;> omega
+  · change 1+q < t → J ≠ W → q = 7 at first
+    split_ifs at eq <;> omega
+  change 1+q < t → N ≠ W → q = 7 at first
+  split_ifs at eq <;> omega
 end Rhythm
 end OMA.CurlingSeven
 
@@ -3351,12 +3255,8 @@ lemma testSeven {d : ℕ} (stop : t ≤ 21)
     (pre : ∀ k, k < t → y k = seven X (Q 2) J (Q 1) (Q (cap w C S)) d k)
     (v : Bid w A e (spanLabel e) y a t i l p s f B q r) (big : 2 ≤ q) :
     (q = 7 ∧ 21 ≤ t+r) ∨ (d = 6 ∧ q = 2 ∧ t = 3 ∧ r = 1) := by
-  have test := v.test h.literal big
-  apply h.rhythm.window stop phase
-  refine ⟨test.tag,test.long,test.fits,?_⟩
-  intro k lo hi
-  rw [← pre k (by omega),← pre (k+q) hi]
-  exact test.copies k lo hi
+  have test := v.test h.literal h.actual h.basic big
+  exact h.rhythm.window stop phase (test.prefix_eq pre)
 end Plain
 end OMA.CurlingProof.Alternating
 
@@ -3948,31 +3848,14 @@ lemma below (pos : 0 < i) : mirror N W J X Z i < N := by
   obtain ⟨_,_,_,_,_,_⟩ := h
   unfold mirror six
   split_ifs <;> omega
-lemma encode (k : ℕ) :
-    (fun u => if u = J then 4 else if u = W then 2 else if u = X then 1 else 3)
-      (mirror N W J X Z (k+3)) = six 4 2 1 3 0 k := by
-  obtain ⟨a,b,c,d,f,_⟩ := h
-  rw [shift]
-  have jw := a.trans c
-  unfold six
-  simp only
-  split_ifs <;> omega
 lemma window (lo : 7 ≤ t) (hi : t ≤ 21) (u : Test (mirror N W J X Z) t q r) :
     q = 6 ∧ 21 ≤ t+r := by
   have := u.fits
   have := u.long
   have := u.tag
-  have size : 3*q ≤ t+r := by
-    by_contra! bad
-    have eq : N = mirror N W J X Z (0+q) := u.copies 0 (by omega) (by omega)
-    exact (h.below (by omega : 0 < 0+q)).ne' eq
-  have v : Test (six 4 2 1 3 0) (t-3) q r := by
-    refine ⟨u.tag,u.long,by omega,?_⟩
-    intro k left right
-    rw [← h.encode k,← h.encode (k+q),show k+q+3 = k+3+q by omega,
-      u.copies (k+3) (by omega) (by omega)]
-  have pat : Pattern 4 2 1 3 := ⟨by omega,by omega,by omega,by omega,by omega⟩
-  have := pat.window (by omega) v
+  have size := u.inside (h.below (by omega : 0 < q)).ne'
+  have v : Test (six J W X Z 0) (t-3) q r := u.suffix 3 (by omega) (fun _ _ => shift)
+  have := sixWindow (h.small.trans h.first).ne h.small.ne h.low.ne h.diff (by omega) v
   omega
 end Mirror
 end OMA.CurlingSix
@@ -4092,13 +3975,8 @@ lemma mirrorLocal (v : Opposite Q X Z) (lo : 7 ≤ t) (hi : t ≤ 21)
     (d : Bid w A e (spanLabel e) y a t i l p s f B q r) : q = 1 := by
   by_contra! bad
   have := d.positive
-  have test := d.test h.literal (by omega)
-  have obs : OMA.CurlingCycle.Test (mirror (Q (cap w C S)) (Q 3) J X Z) t q r := by
-    refine ⟨test.tag,test.long,test.fits,?_⟩
-    intro k left right
-    rw [← pre k (by omega),← pre (k+q) right]
-    exact test.copies k left right
-  obtain ⟨rfl,bound⟩ := (h.pattern v).window lo hi obs
+  have test := d.test h.literal h.actual h.basic (by omega)
+  obtain ⟨rfl,bound⟩ := (h.pattern v).window lo hi (test.prefix_eq pre)
   have := d.tag
   by_cases part : r = 1
   · subst r

@@ -373,8 +373,10 @@ lemma copies (h : Coding w A e D) (lo : t+1+r ≤ k+3*q) (hi : k+q < t) :
     y k = y (k+q) := by
   rw [← u.agree k (by omega), ← u.agree (k+q) (by omega), ← Nat.add_assoc]
   exact (h.code _ _).mpr (u.win.matched (by omega) (by omega))
-lemma test (h : Coding w A e D) (big : 2 ≤ q) : OMA.CurlingCycle.Test y t q r :=
-  ⟨u.tag,big,u.width,fun _ lo hi => u.copies h lo hi⟩
+lemma test {M : ℤ} (h : Coding w A e D) (act : Actual w B M) (good : B ≤ e 0) (big : 2 ≤ q) :
+    OMA.CurlingCycle.Test y t q r :=
+  ⟨u.tag,big,u.width,fun _ lo hi => u.copies h lo hi,
+    OMA.CurlingCycle.varies_of_coding u.agree (h.noCube act good)⟩
 lemma le : q ≤ t := by
   have := u.tag
   have := u.width

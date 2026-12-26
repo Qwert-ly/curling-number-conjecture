@@ -1450,16 +1450,11 @@ theorem window (clip : t = 1 → x (n-q) ≠ v)
   unfold TurnRoot at rt
   have miss : k+3*q < n+1+t := by
     by_contra! le
-    by_cases early : k+q < n
-    · have eq := u.copies k le early
-      rw [atM,cp _ early] at eq
-      have root := w.mark (by omega) (by omega) eq.symm
-      unfold TurnRoot at root
-      omega
-    have eq := u.copies (k-q) (by omega) (by omega)
-    rw [show k-q+q = k by omega,atM,cp _ (by omega)] at eq
-    have root := w.mark (by omega) (by omega) eq
-    unfold TurnRoot at root
+    obtain ⟨j,pos,fit,same,copy⟩ := u.toTest.partner (by omega) le l
+    have first := w.mark pos (by omega) ((cp _ (by omega)).symm.trans (same.trans atM))
+    have second := w.mark (by omega) (by omega)
+      ((cp (j+q) fit).symm.trans (copy.symm.trans (same.trans atM)))
+    unfold TurnRoot at first second
     omega
   have two : q = 2 := by omega
   by_cases last : k+6 ≤ n

@@ -45,6 +45,9 @@ uses the largest recurrent output only when choosing the first pair of markers.
 In the double-switch case with both run bounds equal to two, the
 [revised proof](Curling/Certificates.lean#L1858) restarts at recurrent
 factors. The longest window shrinks from 65 returns to 36.
+The isolated-marker and one-switch arguments share an
+[overlap lemma](docs/PROOF_OVERVIEW.md#a-common-overlap-argument-for-h1-and-h2)
+that locates a repeated label with a unique position in the cycle.
 
 Chinese readers can open the [illustrated article](docs/article.zh-CN.html)
 or the [interactive experiments](docs/index.html) in a local browser.
@@ -85,6 +88,7 @@ python scripts/check_examples.py
 python scripts/check_circle.py
 python scripts/check_return_windows.py
 lake env lean scripts/Window35.lean
+lake env lean scripts/Coverage.lean
 ```
 
 On Linux with bubblewrap, run `python3 scripts/comparator.py` to compare
