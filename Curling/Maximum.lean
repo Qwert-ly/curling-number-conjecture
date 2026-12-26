@@ -2006,6 +2006,39 @@ end OMA.CurlingProof.Isolated
 
 namespace OMA.CurlingCycle
 variable {z m r b s p i n k q t : ℕ} {x : ℕ → ℕ}
+/-- The three possible positions of a label occurring once per turn,
+measured from its first positive occurrence at phase d. -/
+def TurnRoot (p d k : ℕ) := k = d ∨ k = d+p ∨ k = d+2*p
+lemma TurnRoot.before {d : ℕ} (start : d < n) (stop : n < 3*p) :
+    ∃ k, TurnRoot p d k ∧ k < n ∧ n ≤ k+p := by
+  unfold TurnRoot
+  by_cases small : n ≤ d+p
+  · exact ⟨d,by omega⟩
+  by_cases mid : n ≤ d+2*p
+  · exact ⟨d+p,by omega⟩
+  exact ⟨d+2*p,by omega⟩
+
+/-- The comparison cannot cover a label of fixed phase unless it has the
+period of the turn. In a gap of at most seven, the only other possibility
+ends in two identical adjacent pairs. This uses no order on the labels. -/
+theorem Test.shortSquare {α : Type*} {y : ℕ → α} {d : ℕ} (u : Test y n q t)
+    (inside : 3*q ≤ n+t) (hi : n < 3*p) (ne : q ≠ p) (start : k < n) (stop : n ≤ k+7)
+    (phase : ∀ i, 0 < i → i < n → y i = y k → TurnRoot p d i) :
+    q = 2 ∧ k+6 ≤ n+t ∧ y (n-4) = y (n-2) ∧ y (n-3) = y (n-1) := by
+  have := u.long
+  have := u.tag
+  have miss : k+3*q ≤ n+t := by
+    by_contra! bad
+    obtain ⟨i,pos,fit,same,copy⟩ := u.partner inside (by omega) start
+    have a := phase i pos (by omega) same
+    have b := phase (i+q) (by omega) fit (copy.symm.trans same)
+    unfold TurnRoot at a b
+    omega
+  have eq : q = 2 := by omega
+  refine ⟨eq,by omega,?_,?_⟩
+  · exact (u.copies (n-4) (by omega) (by omega)).trans (congrArg y (by omega))
+  exact (u.copies (n-3) (by omega) (by omega)).trans (congrArg y (by omega))
+
 def highWord (z m r b s p i : ℕ) :=
   if i = 0 then s else
   if (i + 5) % p = 0 then r else
@@ -2016,7 +2049,7 @@ structure HighTurn (z m r b s p : ℕ) : Prop where
   high : r < m
   start : z < s
   size : (p = 6 ∧ b = r) ∨ (p = 7 ∧ b < z)
-def Root (p k : ℕ) := k + 5 = p ∨ k + 5 = 2 * p ∨ k + 5 = 3 * p
+abbrev Root (p k : ℕ) := TurnRoot p (p-5) k
 namespace HighTurn
 variable (v : HighTurn z m r b s p)
 include v
@@ -2036,69 +2069,29 @@ lemma turnEq (l : 0 < i) :
 lemma rootBefore (lo : 3 ≤ n) (hi : n < 3 * p) :
     ∃ k, Root p k ∧ k < n ∧ n ≤ k + p := by
   have := v.bounds
-  unfold Root
-  by_cases l : n + 5 ≤ 2 * p
-  · exact ⟨p - 5,by omega⟩
-  by_cases u : n + 5 ≤ 3 * p
-  · exact ⟨2 * p - 5,by omega⟩
-  exact ⟨3 * p - 5,by omega⟩
+  exact TurnRoot.before (by omega : p-5 < n) hi
 lemma block (rt : Root p k) :
     highWord z m r b s p k = r ∧ highWord z m r b s p (k + 1) = z ∧
     highWord z m r b s p (k + 2) = m ∧ highWord z m r b s p (k + 3) = z ∧
     highWord z m r b s p (k + 4) = m ∧ highWord z m r b s p (k + 5) = z ∧
     highWord z m r b s p (k + 6) = b ∧ (p = 7 → highWord z m r b s p (k + 7) = r) := by
-  unfold Root at rt
+  rcases v.size with ⟨rfl,rfl⟩|⟨rfl,_⟩ <;> rcases rt with rfl|rfl|rfl
+  all_goals exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,by intro eq; first | rfl | contradiction⟩
+lemma marked (l : 0 < i) (hi : i < 3*p) (hit : highWord z m r b s p i = r) :
+    Root p i := by
+  have := v.low
+  have := v.high
+  unfold Root TurnRoot
   rcases v.size with ⟨rfl,rfl⟩|⟨rfl,_⟩
-  · rcases show k = 1 ∨ k = 7 ∨ k = 13 by omega with rfl|rfl|rfl
-    all_goals exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,by omega⟩
-  rcases show k = 2 ∨ k = 9 ∨ k = 16 by omega with rfl|rfl|rfl
-  all_goals exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,fun _ => rfl⟩
-lemma marked (l : 0 < i) (hit : highWord z m r b s p i = r) : (i + 5) % p = 0 := by
-  have := v.low
-  have := v.high
-  simp only [highWord,ite_eq_right l.ne'] at hit
-  split at hit
-  · assumption
-  split at hit
-  · rcases v.size with ⟨rfl,_⟩|⟨_,_⟩
-    · omega
-    omega
-  split at hit
-  · omega
-  omega
-lemma before (rt : Root p k) (lt : 1 < k) : highWord z m r b s p (k - 1) ≠ r := by
+  all_goals
+    simp only [highWord,ite_eq_right l.ne'] at hit
+    split_ifs at hit <;> omega
+lemma before (rt : Root p k) (lt : 1 < k) : highWord z m r b s p (k-1) ≠ r := by
   intro eq
-  have h := v.marked (by omega) eq
-  unfold Root at rt
-  rcases v.size with ⟨rfl,_⟩|⟨rfl,_⟩
-  · omega
-  omega
-lemma samePhase (l : 0 < i) (u : 0 < q) (len : 2 * q ≤ 3 * p)
-    (a : highWord z m r b s p i = r ∨ highWord z m r b s p i = b)
-    (eq : highWord z m r b s p i = highWord z m r b s p (i + q)) : q = p := by
-  have := v.low
-  have := v.high
-  by_cases main : highWord z m r b s p i = r
-  · have one := v.marked l main
-    have two := v.marked (by omega) (eq.symm.trans main)
-    rcases v.size with ⟨rfl,_⟩|⟨rfl,_⟩
-    · omega
-    omega
-  have aux := a.resolve_left main
-  have aux' := eq.symm.trans aux
-  rcases v.size with ⟨_,rfl⟩|⟨rfl,small⟩
-  · exact False.elim (main aux)
-  have low (j : ℕ) (pos : 0 < j) (hit : highWord z m r b s 7 j = b) : (j + 5) % 7 = 6 := by
-    simp only [highWord,ite_eq_right pos.ne'] at hit
-    split at hit
-    · omega
-    split at hit
-    · assumption
-    split at hit
-    · omega
-    omega
-  have one := low _ l aux
-  have two := low _ (by omega) aux'
+  have := v.bounds
+  unfold Root TurnRoot at rt
+  have root := v.marked (by omega) (by omega) eq
+  unfold Root TurnRoot at root
   omega
 end HighTurn
 end OMA.CurlingCycle
@@ -2174,24 +2167,12 @@ lemma notWhole : q ≠ p := by
   have := u.tag
   have := u.fits
   have := v.bounds
-  by_cases l : n + 1 + t ≤ 3 * p
-  · have e := u.copies 0 (by omega) (by omega)
-    rw [Nat.zero_add,cp 0 (by omega),cp p (by omega),v.first.2.1] at e
-    exact v.start.ne' e
+  have start : x 0 ≠ x p := by
+    rw [cp _ (by omega),cp _ (by omega),v.first.2.1]
+    exact v.start.ne'
+  have := u.inside start
   apply (clip (by omega)).1
   rw [cp _ (by omega),show n - p = 2 * p - 1 by omega,v.first.2.2]
-lemma missed (fit : i < n)
-    (mark : highWord z m r b s p i = r ∨ highWord z m r b s p i = b)
-    (left : 3 * q < n + 1 + t) : i + 3 * q < n + 1 + t := by
-  have := u.long
-  have := u.tag
-  have := u.fits
-  by_contra! le
-  apply v.notWhole u hi cp clip
-  obtain ⟨j,pos,fit,same,copy⟩ := u.partner (by omega) le fit
-  rw [cp _ (by omega),cp _ (by omega)] at same
-  rw [cp _ (by omega),cp _ (by omega)] at copy
-  exact v.samePhase pos (by omega) (by omega) (by rwa [same]) copy
 theorem highTest (rt : Root p k) (lo : k < n) (end_ : n ≤ k + p) :
     (n = 3 ∧ q = 2 ∧ t = 1 ∧ x 0 = x 2) ∨
     (n = k + 6 ∧ q = 2 ∧ t = 0) := by
@@ -2199,15 +2180,18 @@ theorem highTest (rt : Root p k) (lo : k < n) (end_ : n ≤ k + p) :
   have := u.tag
   have := u.fits
   have := v.bounds
-  by_cases left : 3 * q < n + 1 + t
+  have ne := v.notWhole u hi cp clip
+  by_cases left : 3*q ≤ n+t
   · right
     obtain ⟨zero,_,_,_,four,_,six,_⟩ := v.block rt
-    have near := v.missed u hi cp clip lo (.inl zero) left
-    have far : n ≤ k + 6 := by
+    obtain ⟨two,near,_,last⟩ := (u.prefix_eq cp).shortSquare left hi ne lo (by omega)
+      (fun i pos fit eq => v.marked pos (by omega) (eq.trans zero))
+    have far : n ≤ k+6 := by
       by_contra! bad
-      have := v.missed u hi cp clip bad (.inr six) left
-      omega
-    have two : q = 2 := by omega
+      rw [show n-3 = k+4 by omega,show n-1 = k+6 by omega,four,six] at last
+      have := v.low
+      have := v.high
+      rcases v.size with ⟨_,_⟩|⟨_,_⟩ <;> omega
     by_cases tag : t = 1
     · obtain ⟨l,r'⟩ := clip tag
       rcases show n = k + 5 ∨ n = k + 6 by omega with short|long
@@ -2216,9 +2200,13 @@ theorem highTest (rt : Root p k) (lo : k < n) (end_ : n ≤ k + p) :
     exact ⟨by omega,two,by omega⟩
   by_cases next : 1 + q < n
   · have eq := u.copies 1 (by omega) next
-    rw [cp _ (by omega),cp _ next] at eq
-    exact False.elim (v.notWhole u hi cp clip
-      (v.samePhase (by decide) (by omega) (by omega) (.inr v.first.1) eq))
+    rw [cp _ (by omega),v.first.1,cp _ next] at eq
+    have := v.low
+    have := v.high
+    rcases v.size with ⟨rfl,rfl⟩|⟨rfl,_⟩
+    all_goals
+      simp only [highWord,ite_eq_right (by omega : 1+q ≠ 0)] at eq
+      split_ifs at eq <;> omega
   have eq := u.copies 0 (by omega) (by omega)
   rw [show 0 + q = 2 by omega] at eq
   exact .inl ⟨by omega,by omega,by omega,eq⟩

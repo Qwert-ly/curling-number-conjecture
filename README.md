@@ -87,6 +87,7 @@ python scripts/check_statement.py
 python scripts/check_examples.py
 python scripts/check_circle.py
 python scripts/check_return_windows.py
+python scripts/check_cycle_symmetries.py
 lake env lean scripts/Window35.lean
 lake env lean scripts/Coverage.lean
 ```

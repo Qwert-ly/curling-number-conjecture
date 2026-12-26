@@ -42,6 +42,17 @@ example : phases.all (fun i => excess (packed (phase i) 36) 12) = true :=
 def period := (spelling 12 (phase 0)).take 24
 def repeated := period ++ period ++ period ++ period
 
+-- A is false and C is true. The second half visits the opposite
+-- marker at every position. The last endpoint closes the circuit.
+theorem halfTurn : spelling 12 (phase 0) = period ++ [false] ∧
+    period.length = 24 ∧ period.drop 12 ++ period.take 12 = period.map Bool.not :=
+  by decide +kernel
+
+-- Start at the first C and count A's between C's. The new counts
+-- start at offset 5 in exactly the same 12-count word.
+theorem fromC : period.drop 1 ++ period.take 1 ++ [true] =
+    (spelling 12 (phase 5)).map Bool.not := by decide +kernel
+
 example : phases.all (fun i =>
     let word := spelling 35 (phase i)
     let start := (spelling i (phase 0)).length - 1
@@ -63,5 +74,14 @@ def pool := ((List.range 24).flatMap fun i =>
 
 example : (pool.length == 10 && pool.all fun x => pool.all fun y =>
     !(decide (blockPair x.1 x.2 y.1 y.2))) = true := by decide +kernel
+
+-- The two pairs used to reject four of the 36-count candidates
+-- are exchanged by the same marker swap, with leading zeros retained.
+def opposite (u v n : ℕ) : Bool :=
+  (List.range (n+1)).all fun i => mask u n i != mask v n i
+
+example : (opposite 1010010100110101101011001101 110101101011001010010100110010 29 &&
+    opposite 101001010011010110101100101001101 11010110101100101001010011010110010 34)
+    = true := by decide +kernel
 
 end Window35

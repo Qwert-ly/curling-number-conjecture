@@ -393,9 +393,64 @@ patterns use the same argument.
 **Why only one exceptional label?** In `X | A B A B C | A B A B` the
 cycle has length five. The last four labels allow a clipped comparison
 at distance two. Neither $A$ nor $B$ fixes the phase, and the comparison
-misses $C$. The [partner argument](../Curling/Maximum.lean#L2183) still
+misses $C$. The [partner argument](../Curling/Returns.lean#L1013) still
 applies when we can identify a particular position inside the overlap.
 This example only concerns the local comparison conditions.
+
+### What survives a change of labels?
+
+Here are three of the short cycles, written from a label $R$ that
+occurs once per turn. Letters in each row record only equality.
+The seventh letter $D$ is present only in the longer version.
+
+| Case | Cycle | Equal neighbouring pairs, including the join |
+| --- | --- | ---: |
+| [H1, high turn](../Curling/Maximum.lean#L2176) | `R A B A B A [D]` | 0 |
+| [H1, final turn](../Curling/Cycles.lean#L1414) | `R A B A B B [D]` | 1 |
+| [H2, one switch](../Curling/Mixed.lean#L458) | `R A A B A A [D]` | 2 |
+
+The last column is invariant under rotations, reflections and bijective
+renaming. This separates the three patterns even before order comes
+into play. The two H1 rows share a useful feature. While $A$ and $B$
+are both ambiguous, the last $R$ is never more than seven places
+from the exclusive endpoint $n$.
+
+Consider an internal comparison before three full turns. If its shift
+$p$ is at least three, the compared positions cover the final
+$3p-1-r\ge7$ letters. This includes that $R$, and a partner of $R$
+forces $p=h$. Equivalently, if $p\ne h$ and the last $R$ is at $k$,
+then $k+3p\le n+r\le k+8$. Hence $p=2$ and the final four letters
+must be $U,V,U,V$. This is [`Test.shortSquare`](../Curling/Maximum.lean#L2024).
+
+The first row admits `ABAB` and `BABA`. Its clipping rule rules out
+both clipped copies, leaving $n-k=6$ and $r=0$. The second row admits
+only `ABAB`, leaving $n-k=5$ and $r=1$. The third admits neither.
+The [small enumeration](../scripts/check_cycle_symmetries.py) checks
+the copy equalities over every phase before imposing the extra clipping
+rules. The Lean proofs derive the bounds directly.
+
+**How sharp is seven?** Write $g=n-k$, counting the label at $k$
+itself. A [general bound](../scripts/Coverage.lean#L18) for a shift
+other than $h$ is $3p\le g+r$. Thus $g\le4$ excludes every such
+shift, while $g\le7$ leaves at most $p=2$. At $g=8$ the prefix
+`5 | 1 3 4 2 3 4 2 3` admits $p=3$ and $r=1$. The last seven
+letters miss the unique 1 by one place.
+
+In fact [equality is attainable](../scripts/Coverage.lean#L51) for
+every $p\ge2$ and either flag, even with the H1 inequality in §5
+imposed on the entire visible prefix. Take $h=3p-r$, put $p+2$ at
+position 0 and 1 at position 1, then use $2+((i-1)\bmod p)$ at
+positions $2$ through $h$. Repeat positions 1 through $h$ cyclically.
+The comparison starts at 2, so it just misses the 1.
+
+To check the inequality, suppose a triple comparison of shift $q$
+starts at $a$ and agrees except possibly at its first letter.
+It cannot start at 0, since the 1 would have to repeat inside the turn.
+Equality at $a+1$ and $a+q+1$ implies $q\ge p$ by the distinct residues.
+The bound $a+3q\le h+1$ now forces $a=1$. The initial 1 is strictly
+smaller than the compared letter, as required. This construction concerns
+finite comparison tests only. It makes no claim of realizability as a
+curling orbit.
 
 ## 5. H1 — one marker is isolated
 
@@ -420,6 +475,10 @@ The [choice of cuts](../Curling/Returns.lean#L129) is essential to the
 [inequality](../Curling/Traces.lean#L842).
 A cube in a compressed description would mean little if it ended at
 the wrong place in the original word.
+
+The inequality also explains why we cannot reverse all the arguments
+above. With $X$ empty, `1 2 2 3` passes the test, whereas its reversal
+`3 2 2 1` would require $3<2$.
 
 **A two-length exercise.** Suppose the only late labels are $S<L$.
 There is no $SS$, since any preceding label would violate the
@@ -448,7 +507,7 @@ intermediate labels](../Curling/FirstRise.lean#L189) in one argument.
 The case $v=m$ takes four separate arguments about terminal pairs,
 lower jumps and intermediate or steep configurations. They use
 comparisons of rotations and of copies cut by a return boundary.
-See [`firstRise`](../Curling/Routes.lean#L2410), [`noLast`](../Curling/Maximum.lean#L3346) and the
+See [`firstRise`](../Curling/Routes.lean#L2410), [`noLast`](../Curling/Maximum.lean#L3334) and the
 [four subsidiary cases](R3_MAP.md).
 
 This leaves $z<v<m$. At a doubled $v$ the relevant next label $b$
@@ -470,16 +529,16 @@ Why do the periods six and seven admit a common proof? Write $P$ for
 the period and number the positions from zero. Allow one exceptional
 initial label. The periodic part starts at position 1, and its first $m$
 is at position $d$. Suppose the observed word first differs from the
-predicted one at position $n$. The [comparison of overlapping copies](../Curling/Cycles.lean#L1424)
+predicted one at position $n$. The [comparison of overlapping copies](../Curling/Cycles.lean#L1414)
 leaves two possibilities for a competing copy of period at least two.
 A clipped copy of period two can reach the second $v$ in the final $vv$,
 which the [local transition rule](../Curling/Cycles.lean#L1264) handles.
 The boundary case has $n=3P-1$ and $d=P-2$. Then position $n-1$ is
 $d+2P$, an $m$. In precisely these cases we already know that $m$
-must be followed by $z$, so [the supposed difference vanishes](../Curling/Cycles.lean#L1548).
+must be followed by $z$, so [the supposed difference vanishes](../Curling/Cycles.lean#L1532).
 This accounts for both offsets, 4 and 5, in the same calculation.
 
-See [`noSix`](../Curling/Cycles.lean#L1763), [`noSevenEnd`](../Curling/Cycles.lean#L1203) and the short assembly
+See [`noSix`](../Curling/Cycles.lean#L1747), [`noSevenEnd`](../Curling/Cycles.lean#L1203) and the short assembly
 [`Isolated.no_isolated`](../Curling/Termination.lean#L18).
 
 
@@ -560,6 +619,11 @@ This would give a pair of markers with larger total length than the
 maximal pair. [The Lean proof](../Curling/Certificates.lean#L1858)
 checks both coordinates and all eight exclusions.
 
+Candidates 1, 2, 6 and 8 use just one pair of rigid words up to an
+exchange of $A$ and $C$. The [two pairs](../Curling/Certificates.lean#L1490)
+are bitwise complements at lengths 30 and 35, including leading zeros.
+Their positions in the corresponding windows still need separate checks.
+
 **What the bound measures.** The original calculation used one window of
 65 returns. At 64 two candidates still pass its overlap test. The revised
 argument uses several windows, each of length at most 36. This measures
@@ -575,6 +639,23 @@ an [independent Python check](../scripts/check_return_windows.py)
 reproduce these observations. This is a limitation of those local tests.
 The periodic word is an artificial sequence of counts, with no claim
 that an actual orbit realizes it.
+
+Would the same test detect it sooner when run from the other marker?
+Expand each count $j$ to $AC^j$. One full turn, split at its midpoint,
+reads
+
+```text
+A C C A C A C C A C A C
+C A A C A C A A C A C A
+```
+
+Moving twelve letters forward exchanges the markers. Counting the $A$'s
+between successive $C$'s from the first $C$ gives `011011021212`,
+a left rotation of the original counts by five. Both
+[identities](../scripts/Window35.lean#L47) hold exactly. Applying
+the same count tests independently in both directions at every phase
+therefore gives the same windows. This leaves open the possibility of
+a stronger condition involving both directions at once.
 
 ### When only one direction prefers switching
 

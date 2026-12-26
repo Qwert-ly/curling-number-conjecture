@@ -21,7 +21,8 @@ manifest and Comparator configuration are unchanged.
 | Published baseline `abc72ff` | 39,781 | 20,564 |
 | First 36-return revision `9716ee3` | 39,229 | 20,434 |
 | Shared first-rise and cycle arguments `9a6c232` | 38,583 | 20,201 |
-| Common overlap lemma for H1 and H2 | 38,289 | 20,047 |
+| Common overlap lemma for H1 and H2 `a98e1e2` | 38,289 | 20,047 |
+| Shared short-square argument in both H1 turn patterns | 38,261 | 20,046 |
 
 The source column counts physical lines in `Curling/*.lean` apart from
 `Uniform.lean` and `Eight.lean`, which prove additional results. The
@@ -34,11 +35,23 @@ the eight exclusions independently and compare the periodic 35-return
 example with the original 64- and 65-return tests. This extra script is
 outside the proof's trust boundary. Run
 `lake env lean scripts/Window35.lean` to check the periodic example
-against the same Lean definitions as the certificate. That file imports
-the certificate and is separate from the solution.
+against the same Lean definitions as the certificate. It also checks
+the half-turn symmetry, the change of the starting marker and the two
+complementary pairs of rigid words. That file imports the certificate
+and is separate from the solution.
 
-Run `lake env lean scripts/Coverage.lean` to check four small examples
-against [the overlap lemma](../Curling/Returns.lean#L1027). The file
+Run `python scripts/check_cycle_symmetries.py` to compare all rotations
+and reflections of the six short cycles up to bijective renaming.
+It prints the shortest block length that identifies every phase in
+each word and enumerates the internal copy equalities with a shift
+different from the period. The extra clipping and order restrictions
+are handled in Lean.
+
+Run `lake env lean scripts/Coverage.lean` to check the
+[sharp distance bound](../scripts/Coverage.lean#L18) and a family
+attaining equality for every shift $p\ge2$ and both clip flags, even
+under the finite H1 order test. The file also checks four small examples
+against [the overlap lemma](../Curling/Returns.lean#L1027). It
 tests the boundary at index zero, an internal comparison missing one
 position, a word that violates the condition on three equal labels,
 and a five-step cycle with two ambiguous labels.

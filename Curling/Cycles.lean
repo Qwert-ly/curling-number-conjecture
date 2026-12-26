@@ -1334,7 +1334,6 @@ structure FinalTurn (z v m b s d P : ℕ) : Prop where
   mode : (P = 6 ∧ b = m ∧ s ≠ v ∧ (d = 1 ∨ (d = 2 ∧ s = z) ∨ (d = 4 ∧ s = m))) ∨
     (P = 7 ∧ b < z ∧ ((d = 1 ∧ b < s) ∨ (d = 2 ∧ s = m) ∨ (d = 5 ∧ s = m)))
 
-def TurnRoot (P d k : ℕ) := k = d ∨ k = d + P ∨ k = d + 2*P
 namespace FinalTurn
 variable (w : FinalTurn z v m b s d P)
 include w
@@ -1364,15 +1363,6 @@ lemma mark (pos : 0 < i) (stop : i < 3*P) (eq : turnWord z v m b s d P i = m) :
   all_goals
     simp only [turnWord,ite_eq_right pos.ne'] at eq
     split_ifs at eq <;> omega
-omit w in
-lemma rootBefore (start : d < n) (stop : n < 3*P) :
-    ∃ k, TurnRoot P d k ∧ k < n ∧ n ≤ k+P := by
-  unfold TurnRoot
-  by_cases small : n ≤ d+P
-  · exact ⟨d,by omega⟩
-  by_cases mid : n ≤ d+2*P
-  · exact ⟨d+P,by omega⟩
-  exact ⟨d+2*P,by omega⟩
 lemma block (rt : TurnRoot P d k) :
     let u := turnWord z v m b s d P
     (u k = m ∧ u (k+1) = z ∧ u (k+2) = v ∧ u (k+3) = z ∧
@@ -1446,21 +1436,15 @@ theorem window (clip : t = 1 → x (n-q) ≠ v)
     · rfl
   left
   obtain ⟨⟨zero,_,_,three,_,five,_⟩,_⟩ := w.block rt
-  have atM := (cp _ l).trans zero
-  unfold TurnRoot at rt
-  have miss : k+3*q < n+1+t := by
-    by_contra! le
-    obtain ⟨j,pos,fit,same,copy⟩ := u.toTest.partner (by omega) le l
-    have first := w.mark pos (by omega) ((cp _ (by omega)).symm.trans (same.trans atM))
-    have second := w.mark (by omega) (by omega)
-      ((cp (j+q) fit).symm.trans (copy.symm.trans (same.trans atM)))
-    unfold TurnRoot at first second
-    omega
-  have two : q = 2 := by omega
-  by_cases last : k+6 ≤ n
-  · have eq := u.copies (k+3) (by omega) (by omega)
-    rw [show k+3+q = k+5 by omega,cp _ (by omega),cp _ (by omega),three,five] at eq
-    exact False.elim (w.low.ne eq)
+  obtain ⟨two,near,pair,last⟩ := (u.toTest.prefix_eq cp).shortSquare
+    (by omega) stop full l (by omega) (fun i pos fit eq => w.mark pos (by omega) (eq.trans zero))
+  have short : n ≤ k+5 := by
+    by_contra! bad
+    have clash : turnWord z v m b s d P (k+3) = turnWord z v m b s d P (k+5) := by
+      rcases (show n = k+6 ∨ n = k+7 by omega) with rfl|rfl
+      · exact last
+      exact pair
+    exact w.low.ne (three.symm.trans (clash.trans five))
   exact ⟨by omega,two,by omega⟩
 end FinalTurn
 end OMA.CurlingCycle
@@ -1557,7 +1541,7 @@ theorem turnStop (d : FinalTwo w C e B M z v m b) (g : FinalTurn z v m b s k P)
     rw [Nat.add_assoc,show k+2*P+1 = n by omega,c.text _ le_rfl] at last
     rw [show k+2*P+1 = n by omega] at one
     exact bad (last.trans one.symm)
-  obtain ⟨j,rt,l,r⟩ := FinalTurn.rootBefore lo hi
+  obtain ⟨j,rt,l,r⟩ := TurnRoot.before lo hi
   obtain ⟨block,last⟩ := g.block rt
   apply bad
   refine h.march d c o cp l (by omega) block ?_ ?_

@@ -2,16 +2,101 @@ module
 import Curling.Returns
 
 /-!
-# Four short comparisons for H1 and H2
+# A sharp distance bound and four short comparisons for H1 and H2
 
-Run with `lake env lean scripts/Coverage.lean`. Each example tests only the
-local hypotheses of `Test.cover`. No assertion is made that the full
-curling rule generates the displayed word. Positions start at zero.
+Run with `lake env lean scripts/Coverage.lean`. The sharpness test also checks
+the finite H1 order inequality. No assertion is made that the full
+curling rule generates these words. Positions start at zero.
 -/
 
 open OMA.CurlingCycle
 
 namespace CoverageExamples
+
+/-- If a label identifies a phase, any internal comparison with a
+different period must miss it. Measure the gap to the exclusive end. -/
+theorem distance {α : Type*} {w : ℕ → α} {n h p r k : ℕ} (t : Test w n p r)
+    (size : 3 ≤ h) (stop : n ≤ 3*h) (inside : 3*p ≤ n+r) (seen : k < n)
+    (phase : ∀ i, 0 < i → i+p < n → w i = w k → w i = w (i+p) → h ∣ p) :
+    p = h ∨ 3*p ≤ n-k+r := by
+  by_cases miss : k+3*p ≤ n+r
+  · exact Or.inr (by omega)
+  obtain ⟨i,pos,fit,same,copy⟩ := t.partner inside (by omega) seen
+  exact Or.inl (t.one_turn size stop (phase i pos fit same copy))
+
+-- A finite version of the strict order test on H1 returns.
+def OrderedPrefix (w : ℕ → ℕ) (n : ℕ) : Prop :=
+  ∀ a q, 0 < q → a+3*q ≤ n →
+    (∀ j, 0 < j → j < 2*q → w (a+j) = w (a+q+j)) → w a < w (a+q)
+
+-- One exceptional letter, then a repeated turn. Each turn begins
+-- with a unique minimum. The other letters cycle with period p.
+def witness (h p i : ℕ) : ℕ :=
+  if i = 0 then p+2 else
+  if (i-1)%h = 0 then 1 else (i-1)%h%p+2
+
+lemma gap {a p q : ℕ} (pos : 0 < q) (eq : a%p = (a+q)%p) : p ≤ q := by
+  by_contra! lt
+  have small := Nat.mod_lt a (show 0 < p by omega)
+  have step : (a%p+q)%p = a%p := by rw [Nat.mod_add_mod, ← eq]
+  by_cases lo : a%p+q < p
+  · rw [Nat.mod_eq_of_lt lo] at step
+    omega
+  rw [Nat.mod_eq_sub_mod (by omega),Nat.mod_eq_of_lt (by omega : a%p+q-p < p)] at step
+  omega
+
+/-- For every period and both clip flags, equality in the distance
+bound is possible, even with the strict order test on the whole prefix.
+The unique phase is at k = 1, and the exclusive end is n = h+1. -/
+theorem distanceSharp (p r : ℕ) (hp : 2 ≤ p) (hr : r ≤ 1) :
+    ∃ (h : ℕ) (w : ℕ → ℕ), 3 ≤ h ∧ p < h ∧ h+r = 3*p ∧
+      Test w (h+1) p r ∧ w 0 ≠ w p ∧ OrderedPrefix w (h+1) ∧
+      (∀ i, 0 < i → w (i+h) = w i) ∧
+      (∀ i, 0 < i → i ≤ h → w i = w 1 → i = 1) := by
+  let h := 3*p-r
+  have len : h+r = 3*p := by unfold h; omega
+  have first : witness h p 1 = 1 := by simp [witness]
+  have read (i : ℕ) (lo : 2 ≤ i) (hi : i ≤ h) :
+      witness h p i = (i-1)%p+2 := by
+    unfold witness
+    rw [ite_eq_right (by omega : i ≠ 0), Nat.mod_eq_of_lt (by omega : i-1 < h),
+      ite_eq_right (by omega : i-1 ≠ 0)]
+  have unique (i : ℕ) (pos : 0 < i) (hi : i ≤ h) (eq : witness h p i = witness h p 1) :
+      i = 1 := by
+    by_contra! ne
+    rw [first,read i (by omega) hi] at eq
+    omega
+  have ord : OrderedPrefix (witness h p) (h+1) := by
+    intro a q pos fit same
+    have eq := same 1 (by omega) (by omega)
+    have nz : a ≠ 0 := by
+      intro zero
+      subst a
+      have := unique (0+q+1) (by omega) (by omega) eq.symm
+      omega
+    rw [read _ (by omega) (by omega),read (a+q+1) (by omega) (by omega),
+        Nat.add_sub_cancel,Nat.add_sub_cancel] at eq
+    have := gap pos (Nat.add_right_cancel eq)
+    rw [show a = 1 by omega,first,read (1+q) (by omega) (by omega)]
+    omega
+  refine ⟨h,witness h p,by omega,by omega,len,⟨hr,hp,by omega,?_,?_⟩,?_,ord,?_,unique⟩
+  · intro i start fit
+    rw [read i (by omega) (by omega),read (i+p) (by omega) (by omega),
+      show i+p-1 = i-1+p by omega,Nat.add_mod_right]
+  · intro i hi e f
+    have lt := ord i 1 (by decide) (by omega) (by
+      intro j lo up
+      rw [show j = 1 by omega]
+      exact f)
+    exact lt.ne e
+  · rw [read p hp (by omega),show witness h p 0 = p+2 by rfl]
+    have := Nat.mod_lt (p-1) (show 0 < p by omega)
+    omega
+  intro i pos
+  unfold witness
+  rw [ite_eq_right (by omega : i+h ≠ 0),ite_eq_right pos.ne',show i+h-1 = i-1+h by omega,
+    Nat.add_mod_right]
+
 -- Write A = 0, B = 1 and X = 2.
 -- In [A,B,A] only the two copies of A are compared. The first position
 -- participates and the comparison has period 2 even when h = 3.
@@ -98,6 +183,8 @@ theorem twoExceptions :
 #print axioms OMA.CurlingCycle.Test.cover
 #print axioms OMA.CurlingCycle.Test.last
 #print axioms OMA.CurlingCycle.Test.partner
+#print axioms distance
+#print axioms distanceSharp
 #print axioms edgeSharp
 #print axioms lateTest
 #print axioms lateSharp
