@@ -2449,87 +2449,32 @@ namespace F1Rows
 open Alternating
 namespace Projection
 variable {m : ℕ}
-lemma prefix_6 (m : ℕ) : ShortOnly [1,2,2,2,2,m] := by
+/-- The single 1 rules out distance four. At every larger even distance,
+the final m would have to be a 2 from the initial run. -/
+lemma shortRun (a : ℕ) (le : a ≤ 5) (gt : 2 < m) :
+    ShortOnly (List.replicate a 2 ++ [1,2,2,2,2,m]) := by
   intro q r
+  have len : (List.replicate a 2 ++ [1,2,2,2,2,m]).length = a+6 := by simp
+  have early (i : ℕ) (h : i < a) :
+      (List.replicate a 2 ++ [1,2,2,2,2,m])[i]? = some 2 := by
+    rw [List.getElem?_append_left (by simpa),List.getElem?_eq_getElem (by simpa)]
+    simp
+  have later (j : ℕ) : (List.replicate a 2 ++ [1,2,2,2,2,m])[a+j]? = [1,2,2,2,2,m][j]? := by
+    rw [List.getElem?_append_right (by simp),List.length_replicate,Nat.add_sub_cancel_left]
   have := r.big
   have := r.even
-  have small : q < 6 := r.proper
-  rcases (show q = 4 by omega) with rfl
-  · have eq : some (1 : ℕ) = some 2 := r.copy 0 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-lemma prefix_7 (gt : 2 < m) : ShortOnly [2,1,2,2,2,2,m] := by
-  intro q r
-  have := r.big
-  have := r.even
-  have small : q < 7 := r.proper
-  rcases (show q = 4 ∨ q = 6 by omega) with rfl|rfl
-  · have eq : some (1 : ℕ) = some 2 := r.copy 1 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-  · have eq : some (2 : ℕ) = some m := r.copy 0 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-lemma prefix_8 (gt : 2 < m) : ShortOnly [2,2,1,2,2,2,2,m] := by
-  intro q r
-  have := r.big
-  have := r.even
-  have small : q < 8 := r.proper
-  rcases (show q = 4 ∨ q = 6 by omega) with rfl|rfl
-  · have eq : some (1 : ℕ) = some 2 := r.copy 2 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-  · have eq : some (2 : ℕ) = some m := r.copy 1 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-lemma prefix_9 (gt : 2 < m) : ShortOnly [2,2,2,1,2,2,2,2,m] := by
-  intro q r
-  have := r.big
-  have := r.even
-  have small : q < 9 := r.proper
-  rcases (show q = 4 ∨ q = 6 ∨ q = 8 by omega) with rfl|rfl|rfl
-  · have eq : some (1 : ℕ) = some 2 := r.copy 3 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-  · have eq : some (2 : ℕ) = some m := r.copy 2 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-  · have eq : some (2 : ℕ) = some m := r.copy 0 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-lemma prefix_10 (gt : 2 < m) : ShortOnly [2,2,2,2,1,2,2,2,2,m] := by
-  intro q r
-  have := r.big
-  have := r.even
-  have small : q < 10 := r.proper
-  rcases (show q = 4 ∨ q = 6 ∨ q = 8 by omega) with rfl|rfl|rfl
-  · have eq : some (2 : ℕ) = some 1 := r.copy 0 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-  · have eq : some (2 : ℕ) = some m := r.copy 3 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-  · have eq : some (2 : ℕ) = some m := r.copy 1 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-lemma prefix_11 (gt : 2 < m) : ShortOnly [2,2,2,2,2,1,2,2,2,2,m] := by
-  intro q r
-  have := r.big
-  have := r.even
-  have small : q < 11 := r.proper
-  rcases (show q = 4 ∨ q = 6 ∨ q = 8 ∨ q = 10 by omega) with rfl|rfl|rfl|rfl
-  · have eq : some (2 : ℕ) = some 1 := r.copy 1 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-  · have eq : some (2 : ℕ) = some m := r.copy 4 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-  · have eq : some (2 : ℕ) = some m := r.copy 2 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
-  · have eq : some (2 : ℕ) = some m := r.copy 0 (by decide) (by simp)
-    have := Option.some.inj eq
-    omega
+  have := r.proper
+  by_cases four : q = 4
+  · by_cases small : a < 4
+    · have eq := r.copy a (by omega) (by omega)
+      rw [show q+a = a+4 by omega,later 4] at eq
+      exact (by decide : (1 : ℕ) ≠ 2) (Option.some.inj ((later 0).symm.trans eq))
+    have eq := r.copy (a-4) (by omega) (by omega)
+    rw [early _ (by omega),show q+(a-4) = a by omega] at eq
+    exact (by decide : (2 : ℕ) ≠ 1) (Option.some.inj (eq.trans (later 0)))
+  have eq := r.copy (a+5-q) (by omega) (by omega)
+  rw [early _ (by omega),show q+(a+5-q) = a+5 by omega,later 5] at eq
+  exact gt.ne (Option.some.inj eq)
 end Projection
 end F1Rows
 end OMA.CurlingProof
@@ -2561,10 +2506,10 @@ lemma first_split : ∃ d, SplitLeft w A C 2 1 d ∧ d < A.len :=
   (h.above h.short le_rfl).2
 lemma forced_ten : SeenRuns w A C [2,2,2,2,1,2,2,2,2,cap w C S] := by
   have a := (h.above h.short le_rfl).1
-  have b := a.force_one h.toBoth.flip h.bestC (by decide) (prefix_6 _)
-  have c := b.force_two h.toBoth h.bestA le_rfl (by decide) (prefix_7 h.short)
-  have d := c.force_one h.toBoth.flip h.bestC (by decide) (prefix_8 h.short)
-  exact d.force_two h.toBoth h.bestA le_rfl (by decide) (prefix_9 h.short)
+  have b := a.force_one h.toBoth.flip h.bestC (by decide) (shortRun 0 (by decide) h.short)
+  have c := b.force_two h.toBoth h.bestA le_rfl (by decide) (shortRun 1 (by decide) h.short)
+  have d := c.force_one h.toBoth.flip h.bestC (by decide) (shortRun 2 (by decide) h.short)
+  exact d.force_two h.toBoth h.bestA le_rfl (by decide) (shortRun 3 (by decide) h.short)
 lemma no_eleventh_double
     (p : SeenRuns w C A [2,2,2,2,2,1,2,2,2,2,cap w C S]) : False := by
   obtain ⟨k,q⟩ := p.choose h.toBoth
@@ -2576,7 +2521,7 @@ lemma no_eleventh_double
   have eq : k = 1 := by omega
   subst k
   obtain ⟨_,_,_,_,_,_,_,_,_,turn,late⟩ :=
-    q.late_turn h.toBoth h.bestA ne (prefix_11 h.short)
+    q.late_turn h.toBoth h.bestA ne (shortRun 5 (by decide) h.short)
   obtain ⟨d,u,small⟩ := h.first_split
   have full := (turn.fragment h.toBoth le_rfl (by decide) late).full
   exact disjoint_split u (turn.split h.best.toEndPair) h.best.toBestPair small full
@@ -2586,7 +2531,7 @@ theorem second_split :
   have ne : k ≠ 2 := by
     rintro rfl
     exact h.no_eleventh_double q.seen
-  obtain ⟨_,_,_,_,_,_,_,_,_,turn⟩ := q.turn h.toBoth.flip h.bestC ne (prefix_10 h.short)
+  obtain ⟨_,_,_,_,_,_,_,_,_,turn⟩ := q.turn h.toBoth.flip h.bestC ne (shortRun 4 (by decide) h.short)
   obtain ⟨lag,gt⟩ := turn.shorter h.toBoth.flip le_rfl (by decide)
   refine ⟨k,gt,?_,q.seen⟩
   apply lt_of_le_of_ne (q.seen.head h.toBoth.flip).2

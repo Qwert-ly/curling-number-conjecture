@@ -13,9 +13,19 @@ The local Windows build of `Solution` passed on 26 December 2026 with
 the original theorem, all five exports and the same three standard axioms.
 `leanchecker --fresh --verbose Solution` completed successfully. The local
 unsandboxed Comparator run accepted all five targets with Lean, con-ron
-and NanoDa. The con-ron report counted 20,434 declarations. The original
-challenge, exported statements, toolchain, manifest and Comparator
-configuration are unchanged.
+and NanoDa. The original challenge, exported statements, toolchain,
+manifest and Comparator configuration are unchanged.
+
+| Local comparison | Core source lines | Declarations accepted by con-ron |
+| --- | ---: | ---: |
+| Published baseline `abc72ff` | 39,781 | 20,564 |
+| First 36-return revision `9716ee3` | 39,229 | 20,434 |
+| Shared arguments, still 36 returns | 38,583 | 20,201 |
+
+The source column counts physical lines in `Curling/*.lean` apart from
+`Uniform.lean` and `Eight.lean`, which prove additional results. The
+declaration count covers the Comparator export for all five targets.
+Neither count measures the number of steps in a curling sequence.
 
 The [window calculation](../Curling/Certificates.lean#L1858) belongs to
 the Lean proof. Run `python scripts/check_return_windows.py` to reproduce

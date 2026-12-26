@@ -851,17 +851,17 @@ lemma into_step (p : Passage w A C e f i a (countOf w A C S (weight e i)))
   have v := h.trace.step (a+1+t)
   have := h.layout.best.left.distance v.start v.hit v.later
   exact ⟨by omega,inc,by omega⟩
-lemma turn_step (row : BaseRow w C e B M z m) (r : RiseAt w A C S z m)
+/-- Record the precise location of the competing token. This only needs
+recurrence of the selected label m. It need not be the largest label. -/
+lemma markedStep (row : BaseRow w C e B M z m') (seen : OMA.CurlingWords.Present (weight e) m) (r : RiseAt w A C S z m)
     (d : SplitAt w C e m z n i b j) (lt : weight e n < m)
-    (gate : Gate w C f O) (eq : countOf w A C S m = t+countOf w A C S z+2)
-    (two : binary w A C X Y (countOf w A C S m)) :
-    ∃ V k, (V = O ∨ V = X ∨ V = Y) ∧ BreakAt (token w A C S m t) V k ∧
+    (gate : Gate w C f O) (eq : countOf w A C S m = t+countOf w A C S z+2) :
+    ∃ V k, ((t+1 = countOf w A C S (weight e n) ∧ V = O) ∨
+      (t+1 < countOf w A C S (weight e n) ∧ V = token w A C S (weight e n) t)) ∧ BreakAt (token w A C S m t) V k ∧
       Charge w f A.len (token w A C S m t) (incoming w A C S z) O k 1 := by
-  obtain ⟨c,a,mc,p,_⟩ := h.latePass row.maximum
+  obtain ⟨c,a,mc,p,_⟩ := h.latePass seen
   obtain ⟨u,v,nu,q,_⟩ := h.latePass (row.present n)
   have fo := h.moveFork d.fork nu.symm (d.base.trans mc.symm)
-  have le : countOf w A C S (weight e n) < countOf w A C S m := by
-    rw [←mc,h.count_lt,mc]; exact lt
   obtain ⟨room,same⟩ := h.key_agree d
   rw [show countOf w A C S m-countOf w A C S z-2 = t by omega] at room same
   have pos := r.pos
@@ -880,11 +880,9 @@ lemma turn_step (row : BaseRow w C e B M z m) (r : RiseAt w A C S z m)
   rw [p.self _ (by omega)] at br
   refine ⟨_,_,?_,br,Or.inr ⟨rfl,?_⟩,?_⟩
   · by_cases ed : t+1 = countOf w A C S (weight e n)
-    · left
+    · refine Or.inl ⟨ed,?_⟩
       rw [show v+1+t = v+countOf w A C S (weight e n) by omega,h.gate_label gate q.stop]
-    right
-    rw [q.self _ (by omega)]
-    exact two.take le.le _ (by omega)
+    exact Or.inr ⟨by omega,q.self _ (by omega)⟩
   · unfold token
     rw [←p.self _ (by omega)]
     change f (a+1+t+1)-f (a+1+t)-(e c+j-f (a+1+t)) < A.len
@@ -996,7 +994,7 @@ lemma pay_in (gate : Gate w C f O) (d : FirstPay w C e B z z m) :
       SuffixAt w f O (incoming w A C S z) (O.1-j) := by
   obtain ⟨a,_,_,_,_,p,rfl,rfl,_⟩ := d.pay
   exact h.upper_split gate p
-lemma make_turn (row : BaseRow w C e B M z m) (up : FirstPay w C e B z z m)
+lemma make_turn (row : BaseRow w C e B M z m') (seen : OMA.CurlingWords.Present (weight e) m) (up : FirstPay w C e B z z m)
     (big : 1 < countOf w A C S z) (d : SplitAt w C e m z n i b s) (lt : weight e n < m) :
     ∃ t O X Y j k, Turn w A C S f z m t O X Y j k := by
   have r := h.rise_pay up
@@ -1016,9 +1014,17 @@ lemma make_turn (row : BaseRow w C e B M z m) (up : FirstPay w C e B z z m)
     (by omega : countOf w A C S z-1 < countOf w A C S m-1) same rfl (digit_ne (lo.chain hi).2.less)
   obtain ⟨t,eq⟩ : ∃ t, countOf w A C S m = t+countOf w A C S z+2 :=
     ⟨countOf w A C S m-countOf w A C S z-2,by omega⟩
-  obtain ⟨V,l,br,cmp,bill⟩ := h.turn_step row r d lt gate eq x
+  obtain ⟨V,l,loc,cmp,bill⟩ := h.markedStep row seen r d lt gate eq
+  have br : V = O ∨ V = token w A C S z 0 ∨ V = token w A C S m (countOf w A C S z-1) := by
+    rcases loc with ⟨_,e⟩|⟨len,rfl⟩
+    · exact .inl e
+    obtain ⟨c,_,tag⟩ := seen 0
+    have less := (h.count_lt n c).mpr (lt.trans_eq tag.symm)
+    rw [tag] at less
+    exact .inr (x.take less.le t (by omega))
   obtain ⟨low,bill'⟩ := h.turn_bill hit lo hi (x t (by omega)) co br cmp bill
-  have high := h.lower_triple row.maxSeen big eq rfl low x
+  obtain ⟨h',_,h0⟩ := seen 0
+  have high := h.lower_triple (m:=m) ⟨h',h0⟩ big eq rfl low x
   rw [high] at co bill'
   exact ⟨t,O,_,_,j,k,gate,big,eq,lo,hi,x,rfl,rfl,low,high,co,bill'⟩
 end ATape
@@ -1185,11 +1191,11 @@ variable (h : ATape w A C R S B M L e f)
 include h
 variable (turn : Turn w A C S f z m t O X Y j k)
 include turn
-lemma turnKnown (row : BaseRow w C e B M z m) : Known w f X := by
+lemma turnKnown (row : BaseRow w C e B M z m') : Known w f X := by
   obtain ⟨i,tag⟩ := row.sample
   rw [←turn.first,←tag]
   exact h.knownA i 0 (by have p := turn.pos; rw [←tag] at p; omega)
-lemma turnLow (row : BaseRow w C e B M z m)
+lemma turnLow (seen : OMA.CurlingWords.Present (weight e) m) (row : BaseRow w C e B M z m')
     (sup : Supported w f A.len X O Y j k (digits w A C X (countOf w A C S z)) 1
       (countOf w A C S z)) :
     ∀ i, 0 < i → i < countOf w A C S z → digits w A C X (countOf w A C S z) i = 0 := by
@@ -1200,7 +1206,7 @@ lemma turnLow (row : BaseRow w C e B M z m)
     ⟨i,lt,high⟩ (Or.inr turn.co)
   cases u
   · exact h.short_block turn cmp cl sup
-  obtain ⟨i,tag⟩ := row.maxSeen
+  obtain ⟨i,_,tag⟩ := seen 0
   have free := h.free i
   rw [tag] at free
   apply turn.no_attach free cl.len cl.read
@@ -1237,11 +1243,11 @@ lemma unary_step
 namespace ATape
 variable (h : ATape w A C R S B M L e f)
 include h
-lemma turnTwo (turn : Turn w A C S f z m t O X Y j k) (row : BaseRow w C e B M z m) :
+lemma turnTwo (seen : OMA.CurlingWords.Present (weight e) m) (turn : Turn w A C S f z m t O X Y j k) (row : BaseRow w C e B M z m') :
     countOf w A C S z = 2 ∧ Charge w f A.len X X O k 1 := by
   have sup := h.read_preferred turn.gate (h.turnKnown turn row) turn.small turn.big
     row.toPreferred row.minimum (turn.two.take (by have := turn.size; omega))
-  exact unary_step (h.turnLow turn row sup) turn.pos sup (by rcases turn.bill.clip with c|c <;> omega)
+  exact unary_step (h.turnLow turn seen row sup) turn.pos sup (by rcases turn.bill.clip with c|c <;> omega)
 end ATape
 end OMA.CurlingProof.Isolated
 
@@ -1252,6 +1258,11 @@ variable {w : Line} {A C : Marker} {B M L j p s u k d : ℤ}
 variable {v : ℕ → ℕ} {r a l c : ℕ}
 variable {a' b' t' m' : ℕ}
 variable {H : List ℕ} {c₀ : Bool}
+lemma Stream.rising (rise : FirstRise w C e B M z m m') :
+    OMA.CurlingWords.Present (weight e) m := by
+  obtain ⟨i,_,eq⟩ := rise.pick
+  rw [←eq]
+  exact rise.row.present i
 namespace ATape
 variable (h : ATape w A C R S B M L e f)
 include h
@@ -1271,10 +1282,10 @@ lemma leastSelected (p : Passage w A C e f c a (countOf w A C S m))
   rw [tag,h.ends_left p.start p.stop (by omega) (by omega)] at bad
   omega
 lemma turnRead (turn : Turn w A C S f z m t O X Y j k)
-    (rise : FirstRise w C e B M z m m) (two : countOf w A C S z = 2) :
+    (rise : FirstRise w C e B M z m m') (two : countOf w A C S z = 2) :
     Supported w f A.len X O Y j k (digits w A C X (countOf w A C S m)) 3
       (countOf w A C S m) := by
-  obtain ⟨c,a,tag,p,offer⟩ := h.latePass rise.row.maximum
+  obtain ⟨c,a,tag,p,offer⟩ := h.latePass (Stream.rising rise)
   have := turn.size
   apply h.support (h.makeScript turn.gate turn.two p) p (by decide) (by omega)
     turn.gate (h.turnKnown turn rise.row) turn.small turn.big
@@ -1380,6 +1391,10 @@ lemma completeDifferent (row : BaseRow w C e B M z m)
   have g := h.forkPrice win.fork
   rw [cmp,eq] at g
   exact lt_irrefl _ g
+lemma sideExit (rise : FirstRise w C e B M z m m') (l : z < weight e i) (u : weight e i < m) :
+    ∃ n a b s, SplitAt w C e m (weight e i) n a b s := by
+  obtain ⟨_,_,_,_,_,_,win,cmp,src⟩ := h.middlePay rise (rise.row.present i) l u
+  exact ⟨_,_,_,_,h.completeSplit win cmp src⟩
 end Stream
 lemma prefix_token (p : RiseAt w A C S z m) (l : i < countOf w A C S z-1) :
     token w A C S m i = token w A C S z i := by
@@ -1392,7 +1407,7 @@ variable (h : ATape w A C R S B M L e f)
 include h
 variable (turn : Turn w A C S f z m t O X Y j k)
 include turn
-lemma turnCount (rise : FirstRise w C e B M z m m) (two : countOf w A C S z = 2)
+lemma turnCount (rise : FirstRise w C e B M z m m') (two : countOf w A C S z = 2)
     (p : Charge w f A.len X X O k 1) : countOf w A C S m = 4 := by
   have sup := h.turnRead turn rise two
   have := turn.size
@@ -1418,19 +1433,19 @@ lemma turnBan (seen : OMA.CurlingWords.Present (weight e) a)
   have := turn.small.short
   change X.1 < X.1-k+X.1
   omega
-lemma turnMiddle (rise : FirstRise w C e B M z m m)
+lemma turnMiddle (rise : FirstRise w C e B M z m m')
     (two : countOf w A C S z = 2) (four : countOf w A C S m = 4)
     (p : Charge w f A.len X X O k 1) (l : z < weight e a) (u : weight e a < m) : False := by
   have mid : countOf w A C S (weight e a) = 3 := by
     obtain ⟨i,eq⟩ := rise.row.sample
-    obtain ⟨b,e'⟩ := rise.row.maxSeen
+    obtain ⟨b,_,e'⟩ := Stream.rising rise 0
     have lo := h.count_lt i a
     have hi := h.count_lt a b
     rw [eq] at lo
     rw [e'] at hi
     omega
-  obtain ⟨n,j',p',s,u',q,win,cmp,src⟩ := h.middlePay rise (rise.row.present a) l u
-  exact h.turnBan turn (rise.row.present a) (h.completeSplit win cmp src) (by omega)
+  obtain ⟨n,i,b,s,exit⟩ := h.sideExit rise l u
+  exact h.turnBan turn (rise.row.present a) exit (by omega)
     ((prefix_token (h.rise_pay rise.pay) (by omega : 0 < countOf w A C S z-1)).trans turn.first) p
 end ATape
 end OMA.CurlingProof.Isolated
@@ -1493,8 +1508,8 @@ theorem noSource (rise : FirstRise w C e B M z m m) (big : 1 < countOf w A C S z
     (src : weight e (n-3*q) = z) : False := by
   obtain ⟨lt,ne⟩ := h.completeDifferent rise.row win cmp
   obtain ⟨f,g⟩ := h.tape
-  obtain ⟨_,_,_,_,_,_,turn⟩ := g.make_turn rise.row rise.pay big (h.completeSplit win cmp src) lt
-  obtain ⟨two,pay⟩ := g.turnTwo turn rise.row
+  obtain ⟨_,_,_,_,_,_,turn⟩ := g.make_turn rise.row rise.row.maximum rise.pay big (h.completeSplit win cmp src) lt
+  obtain ⟨two,pay⟩ := g.turnTwo rise.row.maximum turn rise.row
   have four := g.turnCount turn rise two pay
   rcases ne.lt_or_gt with l|l
   · exact g.turnLowBan turn rise two four pay l
@@ -3358,255 +3373,15 @@ variable {v : ℕ → ℕ} {r a l c : ℕ}
 variable {a' b' t' m' : ℕ}
 variable {H : List ℕ} {c₀ : Bool}
 variable {x x' : ℤ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
-omit h in
-lemma rising (rise : FirstRise w C e B M z m m') : OMA.CurlingWords.Present (weight e) m := by
-  obtain ⟨i,_,eq⟩ := rise.pick
-  rw [←eq]
-  exact rise.row.present i
-lemma sideExit (rise : FirstRise w C e B M z m m') (l : z < weight e i) (u : weight e i < m) :
-    ∃ n a b s, SplitAt w C e m (weight e i) n a b s := by
-  obtain ⟨_,_,_,_,_,_,_,_,n,g,_⟩ := h.sixRise rise
-    (h.highTriple rise (rise.row.present i) l) u
-  obtain ⟨_,_,_,_,q,win,cmp,src⟩ := g.hit
-  exact ⟨_,_,_,_,h.completeSplit win cmp (src : weight e (n-3*q) = weight e i)⟩
-end Stream
 namespace ATape
 variable (h : ATape w A C R S B M L e f)
 include h
-lemma sideStep (row : BaseRow w C e B M z m') (seen : OMA.CurlingWords.Present (weight e) m) (r : RiseAt w A C S z m)
-    (d : SplitAt w C e m z n i b j) (lt : weight e n < m)
-    (gate : Gate w C f O) (eq : countOf w A C S m = t+countOf w A C S z+2)
-    (two : binary w A C X Y (countOf w A C S m)) :
-    ∃ V k, (V = O ∨ V = X ∨ V = Y) ∧ BreakAt (token w A C S m t) V k ∧
-      Charge w f A.len (token w A C S m t) (incoming w A C S z) O k 1 := by
-  obtain ⟨c,a,mc,p,_⟩ := h.latePass seen
-  obtain ⟨u,v,nu,q,_⟩ := h.latePass (row.present n)
-  have fo := h.moveFork d.fork nu.symm (d.base.trans mc.symm)
-  have le : countOf w A C S (weight e n) < countOf w A C S m := by
-    rw [←mc,h.count_lt,mc]; exact lt
-  obtain ⟨room,same⟩ := h.key_agree d
-  rw [show countOf w A C S m-countOf w A C S z-2 = t by omega] at room same
-  have pos := r.pos
-  have no : letters w f (a+1+t) ≠ letters w f (v+1+t) := by
-    have p' := p
-    have q' := q
-    rw [←mc] at p' r eq same
-    rw [←nu] at q' room same
-    exact h.dif_step p' q' r (by rw [nu,mc]; exact lt) fo eq room same
-  have zt := h.fullK gate d row.minimum
-  have p' := p
-  rw [←mc] at p' eq zt
-  obtain ⟨nn,inc,origin⟩ := h.into_step p' d.source eq zt
-  rw [mc] at eq zt origin
-  have br := h.carry_fork p q (t:=t) (by omega) room same no fo nn.le
-  rw [p.self _ (by omega)] at br
-  refine ⟨_,_,?_,br,Or.inr ⟨rfl,?_⟩,?_⟩
-  · by_cases ed : t+1 = countOf w A C S (weight e n)
-    · left
-      rw [show v+1+t = v+countOf w A C S (weight e n) by omega,h.gate_label gate q.stop]
-    right
-    rw [q.self _ (by omega)]
-    exact two.take le.le _ (by omega)
-  · unfold token
-    rw [←p.self _ (by omega)]
-    change f (a+1+t+1)-f (a+1+t)-(e c+j-f (a+1+t)) < A.len
-    have u := h.boundK zt
-    rw [inc,origin] at u
-    change f (a+1+t+1+1)-(e c+j) < f (a+1+t+1+1)-f (a+1+t+1)+A.len at u
-    omega
-  have id : Amount (token w A C S m t) (incoming w A C S z) (e c+j-f (a+1+t)) 1 =
-      S.span+((m:ℤ)-j-(z:ℤ)) := by
-    unfold token
-    rw [←p.self _ (by omega),inc,origin]
-    change f (a+1+t+1)-f (a+1+t)-(e c+j-f (a+1+t))+(f (a+1+t+1+1)-f (a+1+t+1)) = _
-    omega
-  rwa [id]
-lemma sideTurn (row : BaseRow w C e B M z m') (seen : OMA.CurlingWords.Present (weight e) m) (up : FirstPay w C e B z z m)
-    (big : 1 < countOf w A C S z) (d : SplitAt w C e m z n i b s) (lt : weight e n < m) :
-    ∃ t O X Y j k, Turn w A C S f z m t O X Y j k := by
-  have r := h.rise_pay up
-  obtain ⟨_,wide,all⟩ := (h.full_rise r d lt).resolve_left (lt_irrefl _)
-  obtain ⟨O,gate⟩ := h.gate_exists
-  obtain ⟨k,lo⟩ := h.first_low gate row.toPreferred row.minimum big
-  obtain ⟨j,hi,co⟩ := h.pay_in gate up
-  have hit : Known w f (token w A C S z 0) := by
-    obtain ⟨u,tag⟩ := row.sample
-    rw [←tag] at big ⊢
-    exact h.knownA u _ (by omega)
-  have same : token w A C S m 0 = token w A C S z 0 := by
-    unfold token
-    rw [self_shift r.lt.le]
-    exact r.per _ (by omega)
-  have x := binary_of_two all (by omega : 0 < countOf w A C S m-1)
-    (by omega : countOf w A C S z-1 < countOf w A C S m-1) same rfl (digit_ne (lo.chain hi).2.less)
-  obtain ⟨t,eq⟩ : ∃ t, countOf w A C S m = t+countOf w A C S z+2 :=
-    ⟨countOf w A C S m-countOf w A C S z-2,by omega⟩
-  obtain ⟨V,l,br,cmp,bill⟩ := h.sideStep row seen r d lt gate eq x
-  obtain ⟨low,bill'⟩ := h.turn_bill hit lo hi (x t (by omega)) co br cmp bill
-  obtain ⟨h',_,h0⟩ := seen 0
-  have high := h.lower_triple (m:=m) ⟨h',h0⟩ big eq rfl low x
-  rw [high] at co bill'
-  exact ⟨t,O,_,_,j,k,gate,big,eq,lo,hi,x,rfl,rfl,low,high,co,bill'⟩
-end ATape
-end OMA.CurlingProof.Isolated
-
-namespace OMA.CurlingProof.Isolated
-open Alternating F1Rows OMA.CurlingRotation F3Trace OMA.CurlingDecisions OMA.CurlingLeast OMA.CurlingWords OMA.CurlingComb
-variable {w : Line} {A C : Marker} {B M L j p s u k : ℤ}
-  {e f : ℕ → ℤ} {R S : Row} {i n q t z b y g m : ℕ} {O X Y Z : ℤ × Line}
-variable {v : ℕ → ℕ} {r a l c : ℕ}
-variable {a' b' t' m' : ℕ}
-variable {H : List ℕ} {c₀ : Bool}
-variable {x x' : ℤ}
-namespace ATape
-variable (h : ATape w A C R S B M L e f)
-include h
-variable (turn : Turn w A C S f z m t O X Y j k)
-include turn
-lemma sideKnown (row : BaseRow w C e B M z m') : Known w f X := by
-  obtain ⟨i,tag⟩ := row.sample
-  rw [←turn.first,←tag]
-  exact h.knownA i 0 (by have p := turn.pos; rw [←tag] at p; omega)
-lemma sideLow (seen : OMA.CurlingWords.Present (weight e) m) (row : BaseRow w C e B M z m')
-    (sup : Supported w f A.len X O Y j k (digits w A C X (countOf w A C S z)) 1
-      (countOf w A C S z)) :
-    ∀ i, 0 < i → i < countOf w A C S z → digits w A C X (countOf w A C S z) i = 0 := by
-  intro i pos lt
-  refine (sup.mid i pos lt).resolve_right ?_
-  intro high
-  obtain ⟨cmp,_,r,u,cl⟩ := h.classify (h.sideKnown turn row) turn.small turn.big sup
-    ⟨i,lt,high⟩ (Or.inr turn.co)
-  cases u
-  · exact h.short_block turn cmp cl sup
-  obtain ⟨i,_,tag⟩ := seen 0
-  have free := h.free i
-  rw [tag] at free
-  apply turn.no_attach free cl.len cl.read
-  rcases cl.first.clip with ⟨rfl,_⟩|⟨rfl,_⟩
-  · exact endChecks.2.1
-  exact endChecks.1
-end ATape
-namespace ATape
-variable (h : ATape w A C R S B M L e f)
-include h
-lemma sideTwo (seen : OMA.CurlingWords.Present (weight e) m) (turn : Turn w A C S f z m t O X Y j k) (row : BaseRow w C e B M z m') :
-    countOf w A C S z = 2 ∧ Charge w f A.len X X O k 1 := by
-  have sup := h.read_preferred turn.gate (h.sideKnown turn row) turn.small turn.big
-    row.toPreferred row.minimum (turn.two.take (by have := turn.size; omega))
-  exact unary_step (h.sideLow turn seen row sup) turn.pos sup (by rcases turn.bill.clip with c|c <;> omega)
-lemma sideRead (turn : Turn w A C S f z m t O X Y j k)
-    (rise : FirstRise w C e B M z m m') (two : countOf w A C S z = 2) :
-    Supported w f A.len X O Y j k (digits w A C X (countOf w A C S m)) 3
-      (countOf w A C S m) := by
-  obtain ⟨c,a,tag,p,offer⟩ := h.latePass (Stream.rising rise)
-  have := turn.size
-  apply h.support (h.makeScript turn.gate turn.two p) p (by decide) (by omega)
-    turn.gate (h.sideKnown turn rise.row) turn.small turn.big
-  intro i l hi b d br
-  obtain ⟨p',s,u,q,r,v⟩ := offer _ (by omega) b d br
-  obtain ⟨n,_,_,_,_,win,cmp,targ,_⟩ := rise.pay.pay
-  have main := h.moveFork win.fork (targ.trans tag.symm) rfl
-  have least := h.leastSelected p tag (z:=z) (by rw [cmp]; exact rise.pick) main
-    (by rw [cmp]; omega : countOf w A C S (weight e (n-1)) < i) hi
-  have := h.internal p (by omega : a < a+i) (by omega) least v
-  exact ⟨p',s,u,q,r,v,by omega⟩
-variable (turn : Turn w A C S f z m t O X Y j k)
-include turn
-lemma sideCount (rise : FirstRise w C e B M z m m') (two : countOf w A C S z = 2)
-    (p : Charge w f A.len X X O k 1) : countOf w A C S m = 4 := by
-  have sup := h.sideRead turn rise two
-  have := turn.size
-  apply turnFour (h.turnRoute turn p sup) (by omega) sup.first
-  · apply (digitLow (by decide) (by omega)).mpr
-    exact (prefix_token (h.rise_pay rise.pay) (by omega : 0 < countOf w A C S z-1)).trans turn.first
-  refine (sup.mid 2 (by decide) (by omega)).resolve_left ?_
-  intro bad
-  have eq := (digitLow (by omega) (by omega)).mp bad
-  have y := turn.next
-  rw [two] at y
-  exact turn.different (eq.symm.trans y)
-lemma sideMiddle (rise : FirstRise w C e B M z m m')
-    (two : countOf w A C S z = 2) (four : countOf w A C S m = 4)
-    (p : Charge w f A.len X X O k 1) (l : z < weight e a) (u : weight e a < m) : False := by
-  have mid : countOf w A C S (weight e a) = 3 := by
-    obtain ⟨i,eq⟩ := rise.row.sample
-    obtain ⟨b,_,e'⟩ := Stream.rising rise 0
-    have lo := h.count_lt i a
-    have hi := h.count_lt a b
-    rw [eq] at lo
-    rw [e'] at hi
-    omega
-  obtain ⟨n,i,b,s,exit⟩ := h.sideExit rise l u
-  exact h.turnBan turn (rise.row.present a) exit (by omega)
-    ((prefix_token (h.rise_pay rise.pay) (by omega : 0 < countOf w A C S z-1)).trans turn.first) p
-end ATape
-end OMA.CurlingProof.Isolated
-
-namespace OMA.CurlingProof.Isolated
-open Alternating F1Rows OMA.CurlingRotation F3Trace OMA.CurlingDecisions OMA.CurlingLeast OMA.CurlingWords OMA.CurlingComb
-variable {w : Line} {A C : Marker} {B M L j p s u k : ℤ}
-  {e f : ℕ → ℤ} {R S : Row} {i n q t z b y g m : ℕ} {O X Y Z : ℤ × Line}
-variable {v : ℕ → ℕ} {r a l c : ℕ}
-variable {a' b' t' m' : ℕ}
-variable {H : List ℕ} {c₀ : Bool}
-variable {x x' : ℤ}
-namespace ATape
-variable (h : ATape w A C R S B M L e f)
-include h
-lemma markedStep (row : BaseRow w C e B M z m') (seen : OMA.CurlingWords.Present (weight e) m) (r : RiseAt w A C S z m)
-    (d : SplitAt w C e m z n i b j) (lt : weight e n < m)
-    (gate : Gate w C f O) (eq : countOf w A C S m = t+countOf w A C S z+2)
-    :
-    ∃ V k, ((t+1 = countOf w A C S (weight e n) ∧ V = O) ∨
-      (t+1 < countOf w A C S (weight e n) ∧ V = token w A C S (weight e n) t)) ∧ BreakAt (token w A C S m t) V k ∧
-      Charge w f A.len (token w A C S m t) (incoming w A C S z) O k 1 := by
-  obtain ⟨c,a,mc,p,_⟩ := h.latePass seen
-  obtain ⟨u,v,nu,q,_⟩ := h.latePass (row.present n)
-  have fo := h.moveFork d.fork nu.symm (d.base.trans mc.symm)
-  obtain ⟨room,same⟩ := h.key_agree d
-  rw [show countOf w A C S m-countOf w A C S z-2 = t by omega] at room same
-  have pos := r.pos
-  have no : letters w f (a+1+t) ≠ letters w f (v+1+t) := by
-    have p' := p
-    have q' := q
-    rw [←mc] at p' r eq same
-    rw [←nu] at q' room same
-    exact h.dif_step p' q' r (by rw [nu,mc]; exact lt) fo eq room same
-  have zt := h.fullK gate d row.minimum
-  have p' := p
-  rw [←mc] at p' eq zt
-  obtain ⟨nn,inc,origin⟩ := h.into_step p' d.source eq zt
-  rw [mc] at eq zt origin
-  have br := h.carry_fork p q (t:=t) (by omega) room same no fo nn.le
-  rw [p.self _ (by omega)] at br
-  refine ⟨_,_,?_,br,Or.inr ⟨rfl,?_⟩,?_⟩
-  · by_cases ed : t+1 = countOf w A C S (weight e n)
-    · refine Or.inl ⟨ed,?_⟩
-      rw [show v+1+t = v+countOf w A C S (weight e n) by omega,h.gate_label gate q.stop]
-    exact Or.inr ⟨by omega,q.self _ (by omega)⟩
-  · unfold token
-    rw [←p.self _ (by omega)]
-    change f (a+1+t+1)-f (a+1+t)-(e c+j-f (a+1+t)) < A.len
-    have u := h.boundK zt
-    rw [inc,origin] at u
-    change f (a+1+t+1+1)-(e c+j) < f (a+1+t+1+1)-f (a+1+t+1)+A.len at u
-    omega
-  have id : Amount (token w A C S m t) (incoming w A C S z) (e c+j-f (a+1+t)) 1 =
-      S.span+((m:ℤ)-j-(z:ℤ)) := by
-    unfold token
-    rw [←p.self _ (by omega),inc,origin]
-    change f (a+1+t+1)-f (a+1+t)-(e c+j-f (a+1+t))+(f (a+1+t+1+1)-f (a+1+t+1)) = _
-    omega
-  rwa [id]
 lemma sideBig (rise : FirstRise w C e B M z m m') (big : 1 < countOf w A C S z)
     (d : SplitAt w C e m z n i b s) (lo : z < weight e n) (lt : weight e n < m) : False := by
   have seen := Stream.rising rise
-  obtain ⟨_,_,_,_,_,_,p⟩ := h.sideTurn rise.row seen rise.pay big d lt
-  obtain ⟨two,bill⟩ := h.sideTwo seen p rise.row
-  exact h.sideMiddle p rise two (h.sideCount p rise two bill) bill lo lt
+  obtain ⟨_,_,_,_,_,_,p⟩ := h.make_turn rise.row seen rise.pay big d lt
+  obtain ⟨two,bill⟩ := h.turnTwo seen p rise.row
+  exact h.turnMiddle p rise two (h.turnCount p rise two bill) bill lo lt
 end ATape
 end OMA.CurlingProof.Isolated
 

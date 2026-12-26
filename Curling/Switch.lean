@@ -1860,27 +1860,15 @@ structure Moves (b y : Seq) (n W D t : ℕ) : Prop where
   jww : 3 ≤ t → y (t-3) = b n → y (t-2) = W → y (t-1) = W → y t = D
   dww : 3 ≤ t → y (t-3) = D → y (t-2) = W → y (t-1) = W → y t = b 0
 variable {b y : Seq} {n δ X W D t : ℕ}
-namespace Plan
-variable (h : Plan b n δ X W D)
-include h
-lemma look (lo : δ+n+1 ≤ t) (stop : t < δ+3*(n+6))
-    (prefix_ : ∀ i, i < t → y i = wheel b n δ X W D i)
-    (k j : ℕ) (pos : 0 < k) (past : k < t) (fit : j < n+6)
-    (step : j+k = phase n δ t ∨ j+k = n+6+phase n δ t) :
-    y (t-k) = face b n W D j := by
-  have := h.shift
-  have a := phase_at (n := n) (show δ ≤ t-k by omega)
-  have u := phase_at (n := n) (show δ ≤ t by omega)
-  have s : phase n δ (t-k) < n+6 := phase_size (by omega)
-  rw [prefix_ _ (by omega),wheel,ite_eq_right (by omega),
-    show phase n δ (t-k) = j by omega]
-lemma read (lo : δ+n+1 ≤ t) (stop : t < δ+3*(n+6))
-    (prefix_ : ∀ i, i < t → y i = wheel b n δ X W D i)
-    (rule : Moves b y n W D t) : y t = wheel b n δ X W D t := by
-  have seed := h.seed
+/-- Once the preceding letters are known at their phases, the same seven
+transitions force the next letter for either initial segment. -/
+lemma Moves.readFace (rule : Moves b y n W D t)
+    (lo : δ+n+1 ≤ t) (stop : t < δ+3*(n+6)) (seed : 0 < δ+n)
+    (seen : ∀ k j : ℕ, 0 < k → k < t → j < n+6 →
+      j+k = phase n δ t ∨ j+k = n+6+phase n δ t → y (t-k) = face b n W D j) :
+    y t = face b n W D (phase n δ t) := by
   have large := phase_at (n := n) (show δ ≤ t by omega)
   have size := phase_size stop
-  have seen := h.look lo stop prefix_
   have letter (k j : ℕ) (pos : 0 < k) (past : k < t) (small : j ≤ n)
       (hit : j+k = phase n δ t ∨ j+k = n+6+phase n δ t) :
       y (t-k) = b j := by rw [seen k j pos past (by omega) hit,face,ite_eq_left small]
@@ -1893,7 +1881,7 @@ lemma read (lo : δ+n+1 ≤ t) (stop : t < δ+3*(n+6))
       (hit : n+3+k = phase n δ t ∨ n+3+k = n+6+phase n δ t) :
       y (t-k) = D := by
     rw [seen k (n+3) pos past (by omega) hit,face,ite_eq_right (by omega),ite_eq_left rfl]
-  rw [wheel,ite_eq_right (by omega),face]
+  rw [face]
   rcases Nat.eq_zero_or_pos (phase n δ t) with z|p
   · rw [ite_eq_left (by omega),z]
     exact rule.dww (by omega) (middle 3 (by omega) (by omega) (by omega))
@@ -1920,6 +1908,25 @@ lemma read (lo : δ+n+1 ≤ t) (stop : t < δ+3*(n+6))
       (middle 1 (by omega) (by omega) (by omega))
   exact rule.dw (by omega) (middle 2 (by omega) (by omega) (by omega))
     (low 1 (n+4) (by omega) (by omega) (by omega) (by omega))
+namespace Plan
+variable (h : Plan b n δ X W D)
+include h
+lemma look (lo : δ+n+1 ≤ t) (stop : t < δ+3*(n+6))
+    (prefix_ : ∀ i, i < t → y i = wheel b n δ X W D i)
+    (k j : ℕ) (pos : 0 < k) (past : k < t) (fit : j < n+6)
+    (step : j+k = phase n δ t ∨ j+k = n+6+phase n δ t) :
+    y (t-k) = face b n W D j := by
+  have := h.shift
+  have a := phase_at (n := n) (show δ ≤ t-k by omega)
+  have u := phase_at (n := n) (show δ ≤ t by omega)
+  have s : phase n δ (t-k) < n+6 := phase_size (by omega)
+  rw [prefix_ _ (by omega),wheel,ite_eq_right (by omega),
+    show phase n δ (t-k) = j by omega]
+lemma read (lo : δ+n+1 ≤ t) (stop : t < δ+3*(n+6))
+    (prefix_ : ∀ i, i < t → y i = wheel b n δ X W D i)
+    (rule : Moves b y n W D t) : y t = wheel b n δ X W D t := by
+  rw [wheel,ite_eq_right (by omega)]
+  exact rule.readFace lo stop (by have := h.seed; omega) (h.look lo stop prefix_)
 end Plan
 end OMA.CurlingWheel
 
@@ -1930,21 +1937,27 @@ variable {w : Line} {A C : Marker} {R S : Row}
 namespace LowCase
 variable (h : LowCase w A C R S B M L e price Q J α β)
 include h
-lemma moves (maximal : cap w C S = 2) (c : Circuit w C e price Q b J n δ X)
-    (v : Routine w A e price y B t) : Moves b y n (Q 2) (Q 1) t := by
-  have short : b n < Q 2 := by rw [c.finish]; exact h.shortJ
+/-- The path and the low-case hypotheses give five moves. Only WD and DWW
+depend on the way this path was entered. -/
+lemma movesFrom (finish : b n = J)
+    (path : ∀ k, k < n → ∀ i, spanLabel e i = b k → spanLabel e (i+1) = b (k+1))
+    (v : Routine w A e price y B t)
+    (wd : ∀ j, t = j+2 → y j = Q 2 → y (j+1) = Q 1 → y (j+2) = Q 2)
+    (dww : ∀ j, t = j+3 → y j = Q 1 → y (j+1) = Q 2 → y (j+2) = Q 2 → y (j+3) = b 0) :
+    Moves b y n (Q 2) (Q 1) t := by
+  have short : b n < Q 2 := by rw [finish]; exact h.shortJ
   constructor
   · intro k lt le
     obtain ⟨j,rfl⟩ : ∃ j, t = j+1 := ⟨t-1,by omega⟩
     rw [Nat.add_sub_cancel]
     intro eq
     obtain ⟨a,_,copy⟩ := v.live 0
-    have atK := c.path k lt (a+j) ((copy j (by omega)).trans eq)
+    have atK := path k lt (a+j) ((copy j (by omega)).trans eq)
     rw [← copy (j+1) (by omega),← Nat.add_assoc]
     exact atK
   · intro le
     obtain ⟨j,rfl⟩ : ∃ j, t = j+1 := ⟨t-1,by omega⟩
-    rw [Nat.add_sub_cancel,c.finish]
+    rw [Nat.add_sub_cancel,finish]
     exact h.nextGreatest h.departure.greatest v
   · intro le
     obtain ⟨j,rfl⟩ : ∃ j, t = j+2 := ⟨t-2,by omega⟩
@@ -1957,15 +1970,15 @@ lemma moves (maximal : cap w C S = 2) (c : Circuit w C e price Q b J n δ X)
   · intro le
     obtain ⟨j,rfl⟩ : ∃ j, t = j+2 := ⟨t-2,by omega⟩
     rw [show j+2-2 = j by omega,show j+2-1 = j+1 by omega]
-    exact h.afterD maximal v
+    exact wd j rfl
   · intro le
     obtain ⟨j,rfl⟩ : ∃ j, t = j+3 := ⟨t-3,by omega⟩
-    rw [show j+3-3 = j by omega,show j+3-2 = j+1 by omega,show j+3-1 = j+2 by omega,c.finish]
+    rw [show j+3-3 = j by omega,show j+3-2 = j+1 by omega,show j+3-1 = j+2 by omega,finish]
     exact h.nextD v
   intro le
   obtain ⟨j,rfl⟩ : ∃ j, t = j+3 := ⟨t-3,by omega⟩
   rw [show j+3-3 = j by omega,show j+3-2 = j+1 by omega,show j+3-1 = j+2 by omega]
-  exact h.nextR c.turn v
+  exact dww j rfl
 lemma wheelLive (maximal : cap w C S = 2) (c : Circuit w C e price Q b J n δ X) :
     Often (spanLabel e) (wheel b n δ X (Q 2) (Q 1)) (δ+3*(n+6)) := by
   obtain ⟨z,live,start,cheap⟩ := c.often.walk h.finite price (k := δ+3*(n+6)) (by omega)
@@ -1981,7 +1994,12 @@ lemma wheelLive (maximal : cap w C S = 2) (c : Circuit w C e price Q b J n δ X)
     have v : Routine w A e price z B t :=
       ⟨live.shortenWord (by omega),cheap t (by omega) stop,
         fun {_ _ _ _ _ _ _ _} d => h.localWheel maximal c stop pre d⟩
-    exact c.toPlan.read (by omega) stop pre (h.moves maximal c v)
+    apply c.toPlan.read (by omega) stop pre
+    apply h.movesFrom c.finish c.path v
+    · rintro j rfl
+      exact h.afterD maximal v
+    rintro j rfl
+    exact h.nextR c.turn v
 end LowCase
 end OMA.CurlingProof.Alternating
 

@@ -250,6 +250,21 @@ keep returning, the argument produces `32` and `42`. In the binary case a
 separate analysis of short patterns supplies a pair. See
 [`Actual.wide_pair`](../Curling/Protocol.lean#L242) and [`Actual.binary_start`](../Curling/Protocol.lean#L341).
 
+In the binary argument, suppose the required pair never occurs. Six
+possible beginnings can then be ruled out by extending a recurrent word
+until it contains a factor that supplies the missing pair. Four of these
+calculations end at letter 67. They read [one cycle of 21 checks](../Curling/Binary.lean#L463)
+from two different starting points and stop at letter 65. A cube of
+period 21 forces a 3 at letter 66. The [recurrence argument for 2](../Curling/Binary.lean#L155)
+then shows that the 67-letter word ending in 2 occurs arbitrarily late.
+
+The distinction matters. The factor `3323` in one short case would
+produce 1 as a seed on its own. Here it occurs inside a longer history
+in which only 2 and 3 are being written. [`follow_checked`](../Curling/Binary.lean#L210)
+proves that each specified extension recurs. An extension by 2 need
+only occur arbitrarily late, even if other occurrences have a different
+continuation.
+
 ### Which entries need to be binary?
 
 The tempting way to use the binary case is to erase an old prefix through
@@ -362,10 +377,16 @@ is the smallest integer label.
 
 The proof excludes $z=m$. Starting with a recurrent $m,z$ and
 following the preferred continuation exposes a first rise to $v>z$.
+To compare two competing continuations, we need an occurrence of $v$
+past a given cutoff. [Recurrence of $v$](../Curling/Maximum.lean#L1261)
+gives just that, whether $v=m$ or $v<m$. We can therefore [locate the
+first differing piece](../Curling/Maximum.lean#L856) and [trace the
+intermediate labels](../Curling/FirstRise.lean#L189) in one argument.
+
 The case $v=m$ takes four separate arguments about terminal pairs,
 lower jumps and intermediate or steep configurations. They use
 comparisons of rotations and of copies cut by a return boundary.
-See [`firstRise`](../Curling/Routes.lean#L2426), [`noLast`](../Curling/Maximum.lean#L3347) and the
+See [`firstRise`](../Curling/Routes.lean#L2426), [`noLast`](../Curling/Maximum.lean#L3362) and the
 [four subsidiary cases](R3_MAP.md).
 
 This leaves $z<v<m$. At a doubled $v$ the relevant next label $b$
@@ -382,7 +403,21 @@ or seven **journeys**, each of which may contain many integers. In
 the backward case start at an occurrence of $m$ late enough for three
 backward steps. In the forward case just iterate. Three identical
 groups violate the boxed inequality with $s=a$.
-See [`noSix`](../Curling/Cycles.lean#L1936), [`noSevenEnd`](../Curling/Cycles.lean#L1203) and the short assembly
+
+Why do the periods six and seven admit a common proof? Write $P$ for
+the period and number the positions from zero. Allow one exceptional
+initial label. The periodic part starts at position 1, and its first $m$
+is at position $d$. Suppose the observed word first differs from the
+predicted one at position $n$. The [comparison of overlapping copies](../Curling/Cycles.lean#L1424)
+leaves two possibilities for a competing copy of period at least two.
+A clipped copy of period two can reach the second $v$ in the final $vv$,
+which the [local transition rule](../Curling/Cycles.lean#L1264) handles.
+The boundary case has $n=3P-1$ and $d=P-2$. Then position $n-1$ is
+$d+2P$, an $m$. In precisely these cases we already know that $m$
+must be followed by $z$, so [the supposed difference vanishes](../Curling/Cycles.lean#L1553).
+This accounts for both offsets, 4 and 5, in the same calculation.
+
+See [`noSix`](../Curling/Cycles.lean#L1768), [`noSevenEnd`](../Curling/Cycles.lean#L1203) and the short assembly
 [`Isolated.no_isolated`](../Curling/Termination.lean#L18).
 
 
@@ -407,7 +442,16 @@ seen on a hypothetical orbit. A given seed still determines every move.
 
 There are four leaves in the H2 submission. Symmetry identifies the two
 mixed rows of this table, then the upper and low exits receive separate
-proofs. Two quite different arguments illustrate the work inside these cases.
+proofs.
+
+Here is one example of how the proof avoids checking similar words
+separately. In a case with unequal run bounds, [six short lists of run
+lengths](../Curling/Projection.lean#L2454) have the form $2^a\,1\,2^4\,m$
+with $0\le a\le5$ and $m>2$. Here powers denote repetition. Could the
+first $q$ entries agree with the next $q$, as far as both lists extend,
+for an even $q$ between 4 and the length minus one? For $q=4$ the lone
+1 would match a 2. For $q\ge6$ the final $m$ would match an initial 2.
+This rules out every such comparison in all six lists.
 
 ### When both prefer switching
 
@@ -472,6 +516,14 @@ that an actual orbit realizes it.
 
 ### When only one direction prefers switching
 
+Two low-exit arguments follow the same path after different initial
+segments. Write $W$ and $D$ for the labels of returns with two and one
+intervening markers, respectively. Five of the seven moves follow from
+the path and the common low-exit hypotheses. Each argument only has
+to show that $WD$ leads to $W$ and $DWW$ returns to the start of the
+path. [These seven moves](../Curling/Switch.lean#L1942) then
+[determine the next label](../Curling/Switch.lean#L1865) at every phase.
+
 Here the hard part is to account for disagreements that may reach into
 an arbitrarily remote past. A 3 at a fork requires a cube. Following a
 copy of the fork backwards can identify an earlier return. There are
@@ -485,8 +537,8 @@ $0,1,2,3$ intervening $C$ markers. The `J` and `D` cases require an
 earlier source. The other two can serve as their own sources.
 The enforced adjacency of `D` and `N` is one of the extra constraints
 used in proving that these assignments do not collide. See
-[`sourceJ`](../Curling/Switch.lean#L2189), [`sourceD`](../Curling/Switch.lean#L2218), [`Bill.unique`](../Curling/Switch.lean#L2079) and
-[`four`](../Curling/Mixed.lean#L3933). Different subcases require different comparisons.
+[`sourceJ`](../Curling/Switch.lean#L2207), [`sourceD`](../Curling/Switch.lean#L2236), [`Bill.unique`](../Curling/Switch.lean#L2097) and
+[`four`](../Curling/Mixed.lean#L3864). Different subcases require different comparisons.
 The following counting lemma explains why this effort pays off.
 
 ## 7. Counting arrows across one cut

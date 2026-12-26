@@ -3071,48 +3071,8 @@ lemma look (lo : 2+n+1 ≤ t) (stop : t < 3*(n+6))
 lemma read (lo : 2+n+1 ≤ t) (stop : t < 3*(n+6))
     (prefix_ : ∀ i, i < t → y i = track b n N W D i)
     (rule : Moves b y n W D t) : y t = track b n N W D t := by
-  have large := phase_at (n := n) (show 2 ≤ t by omega)
-  have size := phase_size (n := n) (δ := 2) (i := t) (by omega)
-  have seen := look lo stop prefix_
-  have letter (k j : ℕ) (pos : 0 < k) (past : k < t) (small : j ≤ n)
-      (hit : j+k = phase n 2 t ∨ j+k = n+6+phase n 2 t) :
-      y (t-k) = b j := by rw [seen k j pos past (by omega) hit,face,ite_eq_left small]
-  have low (k j : ℕ) (pos : 0 < k) (past : k < t)
-      (fit : n < j ∧ j < n+6 ∧ j ≠ n+3)
-      (hit : j+k = phase n 2 t ∨ j+k = n+6+phase n 2 t) :
-      y (t-k) = W := by
-    rw [seen k j pos past (by omega) hit,face,ite_eq_right (by omega),ite_eq_right fit.2.2]
-  have middle (k : ℕ) (pos : 0 < k) (past : k < t)
-      (hit : n+3+k = phase n 2 t ∨ n+3+k = n+6+phase n 2 t) :
-      y (t-k) = D := by
-    rw [seen k (n+3) pos past (by omega) hit,face,ite_eq_right (by omega),ite_eq_left rfl]
-  rw [track,ite_eq_right (by omega),ite_eq_right (by omega),face]
-  rcases Nat.eq_zero_or_pos (phase n 2 t) with z|p
-  · rw [ite_eq_left (by omega),z]
-    exact rule.dww (by omega) (middle 3 (by omega) (by omega) (by omega))
-      (low 2 (n+4) (by omega) (by omega) (by omega) (by omega))
-      (low 1 (n+5) (by omega) (by omega) (by omega) (by omega))
-  by_cases le : phase n 2 t ≤ n
-  · rw [ite_eq_left le]
-    have step := rule.self (phase n 2 t-1) (by omega) (by omega)
-      (letter 1 _ (by omega) (by omega) (by omega) (by omega))
-    rwa [Nat.sub_add_cancel p] at step
-  rw [ite_eq_right le]
-  by_cases hit : phase n 2 t = n+3
-  · rw [ite_eq_left hit]
-    exact rule.jww (by omega) (letter 3 n (by omega) (by omega) le_rfl (by omega))
-      (low 2 (n+1) (by omega) (by omega) (by omega) (by omega))
-      (low 1 (n+2) (by omega) (by omega) (by omega) (by omega))
-  rw [ite_eq_right hit]
-  rcases (show phase n 2 t = n+1 ∨ phase n 2 t = n+2 ∨
-      phase n 2 t = n+4 ∨ phase n 2 t = n+5 by omega) with a|a|a|a
-  · exact rule.last (by omega) (letter 1 n (by omega) (by omega) le_rfl (by omega))
-  · exact rule.jw (by omega) (letter 2 n (by omega) (by omega) le_rfl (by omega))
-      (low 1 (n+1) (by omega) (by omega) (by omega) (by omega))
-  · exact rule.wd (by omega) (low 2 (n+2) (by omega) (by omega) (by omega) (by omega))
-      (middle 1 (by omega) (by omega) (by omega))
-  exact rule.dw (by omega) (middle 2 (by omega) (by omega) (by omega))
-    (low 1 (n+4) (by omega) (by omega) (by omega) (by omega))
+  rw [track,ite_eq_right (by omega),ite_eq_right (by omega)]
+  exact rule.readFace lo (by omega) (by omega) (look lo stop prefix_)
 end OMA.CurlingWheel.Track
 
 namespace OMA.CurlingProof.Alternating
@@ -3256,39 +3216,10 @@ include h
 lemma moves (c : Passage w A C e price Q b J n (Q (cap w C S)) α)
     (v : Routine w A e price y B t) (scope : RangeAt w C S e 2 (y t)) :
     Moves b y n (Q 2) (Q 1) t := by
-  have short : b n < Q 2 := by rw [c.finish]; exact h.short_self
-  constructor
-  · intro k lt le
-    obtain ⟨j,rfl⟩ : ∃ j, t = j+1 := ⟨t-1,by omega⟩
-    rw [Nat.add_sub_cancel]
-    intro eq
-    obtain ⟨a,_,copy⟩ := v.live 0
-    have atK := c.path k lt (a+j) ((copy j (by omega)).trans eq)
-    rw [← copy (j+1) (by omega),← Nat.add_assoc]
-    exact atK
-  · intro le
-    obtain ⟨j,rfl⟩ : ∃ j, t = j+1 := ⟨t-1,by omega⟩
-    rw [Nat.add_sub_cancel,c.finish]
-    exact h.nextGreatest h.peak v
-  · intro le
-    obtain ⟨j,rfl⟩ : ∃ j, t = j+2 := ⟨t-2,by omega⟩
-    rw [show j+2-2 = j by omega,show j+2-1 = j+1 by omega]
-    exact fun eq => h.nextShort v (by rw [eq]; exact short)
-  · intro le
-    obtain ⟨j,rfl⟩ : ∃ j, t = j+2 := ⟨t-2,by omega⟩
-    rw [show j+2-2 = j by omega,show j+2-1 = j+1 by omega]
-    exact fun eq => h.nextShort v (by rw [eq]; exact h.low.shortGap)
-  · intro le
-    obtain ⟨j,rfl⟩ : ∃ j, t = j+2 := ⟨t-2,by omega⟩
-    rw [show j+2-2 = j by omega,show j+2-1 = j+1 by omega]
+  apply h.low.movesFrom c.finish c.path v
+  · rintro j rfl
     exact h.afterWD v scope
-  · intro le
-    obtain ⟨j,rfl⟩ : ∃ j, t = j+3 := ⟨t-3,by omega⟩
-    rw [show j+3-3 = j by omega,show j+3-2 = j+1 by omega,show j+3-1 = j+2 by omega,c.finish]
-    exact h.low.nextD v
-  intro le
-  obtain ⟨j,rfl⟩ : ∃ j, t = j+3 := ⟨t-3,by omega⟩
-  rw [show j+3-3 = j by omega,show j+3-2 = j+1 by omega,show j+3-1 = j+2 by omega]
+  rintro j rfl
   exact h.takeR v c.key
 lemma trackLive (c : Passage w A C e price Q b J n (Q (cap w C S)) α) :
     Often (spanLabel e) (track b n (Q (cap w C S)) (Q 2) (Q 1)) (3*(n+6)) := by

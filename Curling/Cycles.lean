@@ -1317,79 +1317,79 @@ lemma march (d : FinalTwo w C e B M z v m b)
   exact jump.trans eq.symm
 end Stream
 end OMA.CurlingProof.Isolated
-
 namespace OMA.CurlingCycle
-variable {z v m b s d i n k : ℕ}
-def sevenWord (z v m b s d i : ℕ) :=
+variable {z v m b s d P i n k q t : ℕ} {x : ℕ → ℕ}
+
+/-- A common periodic continuation, with one possibly different entry at index zero.
+The block is m z v z v v, followed by b only when the period is seven. -/
+def turnWord (z v m b s d P i : ℕ) :=
   if i = 0 then s else
-  if (i + 7 - d) % 7 = 0 then m else
-  if (i + 7 - d) % 7 = 6 then b else
-  if (i + 7 - d) % 7 = 1 ∨ (i + 7 - d) % 7 = 3 then z else v
-structure SevenTurn (z v m b s d : ℕ) : Prop where
-  small : b < z
+  if (i + P - d) % P = 0 then m else
+  if (i + P - d) % P = 6 then b else
+  if (i + P - d) % P = 1 ∨ (i + P - d) % P = 3 then z else v
+
+structure FinalTurn (z v m b s d P : ℕ) : Prop where
   low : z < v
   high : v < m
-  offset : (d = 1 ∧ b < s) ∨ (d = 2 ∧ s = m) ∨ (d = 5 ∧ s = m)
-def SevenRoot (d k : ℕ) := k = d ∨ k = d + 7 ∨ k = d + 14
-namespace SevenTurn
-variable (w : SevenTurn z v m b s d)
+  mode : (P = 6 ∧ b = m ∧ s ≠ v ∧ (d = 1 ∨ (d = 2 ∧ s = z) ∨ (d = 4 ∧ s = m))) ∨
+    (P = 7 ∧ b < z ∧ ((d = 1 ∧ b < s) ∨ (d = 2 ∧ s = m) ∨ (d = 5 ∧ s = m)))
+
+def TurnRoot (P d k : ℕ) := k = d ∨ k = d + P ∨ k = d + 2*P
+namespace FinalTurn
+variable (w : FinalTurn z v m b s d P)
 include w
-lemma bounds : 1 ≤ d ∧ d ≤ 5 := by
-  have := w.offset
+
+lemma bounds : 6 ≤ P ∧ P ≤ 7 ∧ 1 ≤ d ∧ d+2 ≤ P := by
+  have := w.mode
   omega
-lemma repeatSeven (pos : 0 < i) :
-    sevenWord z v m b s d i = sevenWord z v m b s d (i + 7) := by
+lemma periodic (pos : 0 < i) :
+    turnWord z v m b s d P i = turnWord z v m b s d P (i+P) := by
   have := w.bounds
-  simp only [sevenWord,ite_eq_right pos.ne',ite_eq_right (by omega : i + 7 ≠ 0)]
-  rw [show i + 7 + 7 - d = i + 7 - d + 7 by omega,Nat.add_mod_right]
-lemma first : sevenWord z v m b s d d = m ∧ sevenWord z v m b s d 7 < s ∧
-    (d ≠ 5 → sevenWord z v m b s d 13 = v) := by
-  rcases w.offset with ⟨rfl,lt⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
-  · exact ⟨rfl,lt,fun _ => rfl⟩
-  · exact ⟨rfl,w.high,fun _ => rfl⟩
-  exact ⟨rfl,w.high,fun no => (no rfl).elim⟩
-lemma mark (pos : 0 < i) (eq : sevenWord z v m b s d i = m) : i % 7 = d := by
-  have := w.small
+  simp only [turnWord,ite_eq_right pos.ne',ite_eq_right (by omega : i+P ≠ 0)]
+  rw [show i+P+P-d = i+P-d+P by omega,Nat.add_mod_right]
+lemma first : turnWord z v m b s d P d = m ∧ turnWord z v m b s d P P ≠ s := by
+  rcases w.mode with ⟨rfl,_,ne,rfl|⟨rfl,_⟩|⟨rfl,_⟩⟩|⟨rfl,_,⟨rfl,lt⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩⟩
+  · exact ⟨rfl,ne.symm⟩
+  · exact ⟨rfl,ne.symm⟩
+  · exact ⟨rfl,ne.symm⟩
+  · exact ⟨rfl,lt.ne⟩
+  all_goals exact ⟨rfl,w.high.ne⟩
+lemma mark (pos : 0 < i) (stop : i < 3*P) (eq : turnWord z v m b s d P i = m) :
+    TurnRoot P d i := by
+  have := w.bounds
   have := w.low
   have := w.high
-  have := w.bounds
-  simp only [sevenWord,ite_eq_right pos.ne'] at eq
-  split at eq
-  · omega
-  split at eq
-  · omega
-  split at eq
-  · omega
-  omega
-lemma rootBefore (start : d < n) (stop : n < 21) :
-    ∃ k, SevenRoot d k ∧ k < n ∧ n ≤ k + 7 := by
-  have := w.bounds
-  unfold SevenRoot
-  by_cases small : n ≤ d + 7
+  unfold TurnRoot
+  rcases w.mode with ⟨rfl,_,_⟩|⟨rfl,_,_⟩
+  all_goals
+    simp only [turnWord,ite_eq_right pos.ne'] at eq
+    split_ifs at eq <;> omega
+omit w in
+lemma rootBefore (start : d < n) (stop : n < 3*P) :
+    ∃ k, TurnRoot P d k ∧ k < n ∧ n ≤ k+P := by
+  unfold TurnRoot
+  by_cases small : n ≤ d+P
   · exact ⟨d,by omega⟩
-  by_cases mid : n ≤ d + 14
-  · exact ⟨d + 7,by omega⟩
-  exact ⟨d + 14,by omega⟩
-lemma block (rt : SevenRoot d k) :
-    (sevenWord z v m b s d k = m ∧ sevenWord z v m b s d (k + 1) = z ∧
-     sevenWord z v m b s d (k + 2) = v ∧ sevenWord z v m b s d (k + 3) = z ∧
-     sevenWord z v m b s d (k + 4) = v ∧ sevenWord z v m b s d (k + 5) = v ∧
-     sevenWord z v m b s d (k + 6) = b) ∧ sevenWord z v m b s d (k + 7) = m := by
+  by_cases mid : n ≤ d+2*P
+  · exact ⟨d+P,by omega⟩
+  exact ⟨d+2*P,by omega⟩
+lemma block (rt : TurnRoot P d k) :
+    let u := turnWord z v m b s d P
+    (u k = m ∧ u (k+1) = z ∧ u (k+2) = v ∧ u (k+3) = z ∧
+      u (k+4) = v ∧ u (k+5) = v ∧ u (k+6) = b) ∧ u (k+P) = m := by
   rcases rt with rfl|rfl|rfl
   all_goals
-    rcases w.offset with ⟨rfl,_⟩|⟨rfl,_⟩|⟨rfl,_⟩
+    rcases w.mode with ⟨rfl,rfl,_,rfl|⟨rfl,_⟩|⟨rfl,_⟩⟩|⟨rfl,_,⟨rfl,_⟩|⟨rfl,_⟩|⟨rfl,_⟩⟩
     all_goals exact ⟨⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩,rfl⟩
-end SevenTurn
-end OMA.CurlingCycle
 
-namespace OMA.CurlingCycle
-variable {z v m b s d n k q t : ℕ} {x : ℕ → ℕ}
-namespace SevenTurn
-variable (w : SevenTurn z v m b s d) (u : Test x n q t)
-    (start : d < n) (stop : n < 21) (cp : ∀ j, j < n → x j = sevenWord z v m b s d j)
-    (top : x (n - q) ≠ m) (sec : t = 1 → x (n - q + 1) ≠ m)
-include w u start stop cp top sec
-lemma inside : 3 * q < n + 1 + t := by
+variable (u : Paid x n q t) (start : d < n) (stop : n < 3*P)
+    (cp : ∀ j, j < n → x j = turnWord z v m b s d P j)
+    (top : x (n-q) ≠ m) (sec : t = 1 → x (n-q+1) ≠ m)
+include u start stop cp top sec
+
+/-- A comparison that reaches index zero must copy the first m as well.
+The clipped case cannot end just before that m. -/
+lemma inside : 3*q < n+1+t := by
   have := w.bounds
   have := u.tag
   have := u.fits
@@ -1397,234 +1397,83 @@ lemma inside : 3 * q < n + 1 + t := by
   by_contra! bound
   have zero := u.copies 0 (by omega) (by omega)
   rw [Nat.zero_add,cp _ (by omega),cp _ (by omega)] at zero
-  change s = sevenWord z v m b s d q at zero
+  change s = turnWord z v m b s d P q at zero
   have atM := (cp d start).trans w.first.1
-  by_cases inside : d + q < n
-  · have eq := u.copies d (by omega) inside
-    rw [atM,cp _ inside] at eq
-    have := w.mark (by omega) eq.symm
-    rw [show q = 7 by omega] at zero
-    exact w.first.2.1.ne' zero
-  have short : n - q < d := by
+  by_cases early : d+q < n
+  · have eq := u.copies d (by omega) early
+    rw [atM,cp _ early] at eq
+    have root := w.mark (by omega) (by omega) eq.symm
+    unfold TurnRoot at root
+    rw [show q = P by omega] at zero
+    exact w.first.2 zero.symm
+  have short : n-q < d := by
     by_contra! high
-    exact top (by rwa [show n - q = d by omega])
-  have eq : s = m := by have := w.offset; omega
-  have := w.mark (by omega) (zero.symm.trans eq)
-  have width : q = d := by omega
+    exact top (by rwa [show n-q = d by omega])
+  have width : q = d := by
+    by_cases first : d ≤ 2
+    · omega
+    have eq : s = m := by have := w.mode; omega
+    have root := w.mark (by omega) (by omega) (zero.symm.trans eq)
+    unfold TurnRoot at root
+    omega
   apply sec (by omega)
-  rwa [show n - q + 1 = d by omega]
-theorem windowSeven (clip : t = 1 → x (n - q) ≠ v)
-    (rt : SevenRoot d k) (l : k < n) (r : n ≤ k + 7) :
-    (n = k + 5 ∧ q = 2 ∧ t = 1) ∨ (n = 20 ∧ d = 5 ∧ q = 7 ∧ t = 1) := by
+  rwa [show n-q+1 = d by omega]
+
+/-- Once the nearest m is fixed, the sole short nonlocal comparison is
+at position five. A full-period comparison can only be the last one. -/
+theorem window (clip : t = 1 → x (n-q) ≠ v)
+    (rt : TurnRoot P d k) (l : k < n) (r : n ≤ k+P) :
+    (n = k+5 ∧ q = 2 ∧ t = 1) ∨ (n+1 = 3*P ∧ d+2 = P) := by
   have := w.bounds
   have := u.tag
   have := u.fits
   have := u.long
   have bound := w.inside u start stop cp top sec
-  by_cases seven : q = 7
-  · right
-    have tag : t = 1 := by omega
-    refine ⟨by omega,?_,seven,tag⟩
-    by_contra ne
-    apply clip tag
-    rw [show n - q = 13 by omega,cp 13 (by omega),w.first.2.2 ne]
+  by_cases full : q = P
+  · have tag : t = 1 := by omega
+    have lt := u.partialSource tag (by omega)
+    have ne := clip tag
+    rw [show n-q+1 = 2*P by omega,show n+1-3*q = 0 by omega,cp _ (by omega),cp 0 (by omega)] at lt
+    rw [show n-q = 2*P-1 by omega,cp _ (by omega)] at ne
+    right
+    refine ⟨by omega,?_⟩
+    rcases w.mode with ⟨rfl,_,_,rfl|⟨rfl,rfl⟩|⟨rfl,_⟩⟩|⟨rfl,_,⟨rfl,_⟩|⟨rfl,_⟩|⟨rfl,_⟩⟩
+    · exact (ne rfl).elim
+    · exact (w.low.not_gt lt).elim
+    · rfl
+    · exact (ne rfl).elim
+    · exact (ne rfl).elim
+    · rfl
   left
   obtain ⟨⟨zero,_,_,three,_,five,_⟩,_⟩ := w.block rt
   have atM := (cp _ l).trans zero
-  have kd : k % 7 = d := by unfold SevenRoot at rt; omega
-  have miss : k + 3 * q < n + 1 + t := by
+  unfold TurnRoot at rt
+  have miss : k+3*q < n+1+t := by
     by_contra! le
-    by_cases early : k + q < n
+    by_cases early : k+q < n
     · have eq := u.copies k le early
       rw [atM,cp _ early] at eq
-      have := w.mark (by omega) eq.symm
+      have root := w.mark (by omega) (by omega) eq.symm
+      unfold TurnRoot at root
       omega
-    have eq := u.copies (k - q) (by omega) (by omega)
-    rw [show k - q + q = k by omega,atM,cp _ (by omega)] at eq
-    have := w.mark (by omega) eq
+    have eq := u.copies (k-q) (by omega) (by omega)
+    rw [show k-q+q = k by omega,atM,cp _ (by omega)] at eq
+    have root := w.mark (by omega) (by omega) eq
+    unfold TurnRoot at root
     omega
   have two : q = 2 := by omega
-  by_cases last : k + 6 ≤ n
-  · have eq := u.copies (k + 3) (by omega) (by omega)
-    rw [show k + 3 + q = k + 5 by omega,cp _ (by omega),cp _ (by omega),three,five] at eq
+  by_cases last : k+6 ≤ n
+  · have eq := u.copies (k+3) (by omega) (by omega)
+    rw [show k+3+q = k+5 by omega,cp _ (by omega),cp _ (by omega),three,five] at eq
     exact False.elim (w.low.ne eq)
   exact ⟨by omega,two,by omega⟩
-end SevenTurn
+end FinalTurn
 end OMA.CurlingCycle
 
 namespace OMA.CurlingProof.Isolated
 open OMA.CurlingWords OMA.CurlingCycle
 variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {b i k m s v z : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
-lemma sevenBan (g : SevenTurn z v m b s k) :
-    ¬ Often (weight e) (sevenWord z v m b s k) 21 := by
-  intro o
-  have lt := h.wordOrder o 0 7 (by decide) (by decide) (by
-    intro j l _
-    rw [Nat.zero_add,Nat.zero_add,Nat.add_comm 7 j]
-    exact g.repeatSeven l)
-  change s < sevenWord z v m b s k 7 at lt
-  exact g.first.2.1.not_ge lt.le
-theorem sevenStop (d : FinalTwo w C e B M z v m b) (g : SevenTurn z v m b s k)
-    (seed : Often (weight e) (sevenWord z v m b s k) (k + 1))
-    (after : k = 5 → ∀ i, weight e i = m → weight e (i + 1) = z) : False := by
-  have := g.bounds
-  obtain ⟨n,x,a,lo,hi,o,c,cp,bad⟩ := h.firstChange seed (by omega) (h.sevenBan g)
-  by_cases exc : n = 20 ∧ k = 5
-  · obtain ⟨rfl,rfl⟩ := exc
-    have left : x 19 = m := cp 19 (by decide)
-    have right := after rfl (a + 19) ((c.text 19 (by decide)).trans left)
-    rw [show a + 19 + 1 = a + 20 by omega,c.text _ le_rfl] at right
-    exact bad right
-  obtain ⟨j,rt,l,r⟩ := g.rootBefore lo hi
-  obtain ⟨block,last⟩ := g.block rt
-  apply bad
-  refine h.march d c o cp l r block (fun _ => ⟨g.small,last⟩) ?_
-  intro j' p s' f q t win
-  have := win.pos
-  by_cases one : q = 1
-  · exact .inl one
-  have big : 2 ≤ q := by omega
-  obtain ⟨test,top,clip⟩ := h.finalTest d c win big
-  have sec : t = 1 → x (n - q + 1) ≠ m := by
-    intro tag
-    subst t
-    exact (h.clippedBelow d.row c big win).2
-  rcases g.windowSeven test.toTest lo hi cp top sec clip rt l r with ok|⟨end_,five,_⟩
-  · exact .inr ok
-  exact False.elim (exc ⟨end_,five⟩)
-lemma sevenBefore (d : FinalTwo w C e B M z v m b) (low : b < z) (i : ℕ)
-    (eq : weight e (i + 1) = m) : weight e i ≤ b := by
-  by_contra! gt
-  refine h.sevenStop d (s := weight e i) (k := 1) ⟨low,d.lt,d.below,.inl ⟨rfl,gt⟩⟩ ?_ (by omega)
-  apply (twoOften (d.row.pair i)).change
-  intro j hj
-  rcases show j = 0 ∨ j = 1 by omega with rfl|rfl
-  · rfl
-  exact eq
-lemma sevenPrev (d : FinalTwo w C e B M z v m b) (low : b < z) (i : ℕ)
-    (eq : weight e (i + 1) = m) : weight e i = b :=
-  h.finalLowUnique d (d.row.present i) ((threeOften d.double).present (i := 2) (by decide))
-    ((h.sevenBefore d low i eq).trans_lt low) low
-end Stream
-end OMA.CurlingProof.Isolated
-
-namespace OMA.CurlingProof.Isolated
-open OMA.CurlingWords OMA.CurlingCycle
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {b m v z : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
-lemma sevenAfter (d : FinalTwo w C e B M z v m b) (low : b < z) (i : ℕ)
-    (eq : weight e i = m) : weight e (i + 1) = z := by
-  rcases h.finalLetters d (i + 1) with lt|yes|right|high
-  · have top := h.finalJumpAt d lt
-    have next := h.sevenPrev d low (i + 1) top
-    apply False.elim
-    refine h.sevenStop d (s := m) (k := 2) ⟨low,d.lt,d.below,.inr (.inl ⟨rfl,rfl⟩)⟩
-      ((d.row.short i (by decide : 3 ≤ 4)).change ?_) (by omega)
-    intro j hj
-    rcases show j = 0 ∨ j = 1 ∨ j = 2 by omega with rfl|rfl|rfl
-    · exact eq
-    · exact next
-    exact top
-  · exact yes
-  · have p := d.row.pair i
-    rw [eq,right] at p
-    exact False.elim (h.noMV d.toSoleHigh p)
-  have := h.sevenPrev d low i high
-  have := d.lt
-  have := d.below
-  omega
-lemma sevenShortFromLow (d : FinalTwo w C e B M z v m b) (low : b < z) (i : ℕ)
-    (i0 : weight e i = m) (i1 : weight e (i + 1) = z)
-    (i2 : weight e (i + 2) = v) (i3 : weight e (i + 3) = v)
-    (i4 : weight e (i + 4) = b) : False := by
-  have i5 := h.finalJumpAt d (lt_of_eq_of_lt i4 low)
-  refine h.sevenStop d (s := m) (k := 5) ⟨low,d.lt,d.below,.inr (.inr ⟨rfl,rfl⟩)⟩
-    ((d.seen i (n := 6) (by omega)).change ?_) (fun _ => h.sevenAfter d low)
-  intro j hj
-  rcases show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 by omega with
-    rfl|rfl|rfl|rfl|rfl|rfl
-  · exact i0
-  · exact i1
-  · exact i2
-  · exact i3
-  · exact i4
-  exact i5
-theorem sevenEnd (d : FinalTwo w C e B M z v m b) (lo : b < z) :
-    SevenEnd w C e B M z v m b :=
-  ⟨d,lo,h.sevenPrev d lo,h.sevenAfter d lo,h.sevenShortFromLow d lo⟩
-end Stream
-end OMA.CurlingProof.Isolated
-
-namespace OMA.CurlingCycle
-variable {z v m s d i n k : ℕ}
-def sixWord (z v m s d i : ℕ) :=
-  if i = 0 then s else
-  if (i + 6 - d) % 6 = 0 then m else
-  if (i + 6 - d) % 6 = 1 ∨ (i + 6 - d) % 6 = 3 then z else v
-structure SixTurn (z v m s d : ℕ) : Prop where
-  low : z < v
-  high : v < m
-  changed : s ≠ v
-  offset : d = 1 ∨ (d = 2 ∧ s = z) ∨ (d = 4 ∧ s = m)
-def SixRoot (d k : ℕ) := k = d ∨ k = d + 6 ∨ k = d + 12
-namespace SixTurn
-variable (w : SixTurn z v m s d)
-include w
-lemma bounds : 1 ≤ d ∧ d ≤ 4 := by
-  have := w.offset
-  omega
-lemma repeatSix (pos : 0 < i) : sixWord z v m s d i = sixWord z v m s d (i + 6) := by
-  have := w.bounds
-  simp only [sixWord,ite_eq_right pos.ne',ite_eq_right (by omega : i + 6 ≠ 0)]
-  rw [show i + 6 + 6 - d = i + 6 - d + 6 by omega,Nat.add_mod_right]
-lemma first : sixWord z v m s d d = m ∧ sixWord z v m s d 6 = v ∧
-    sixWord z v m s d 12 = v ∧ (d = 1 → sixWord z v m s d 11 = v) := by
-  rcases w.offset with rfl|⟨rfl,_⟩|⟨rfl,_⟩
-  · exact ⟨rfl,rfl,rfl,fun _ => rfl⟩
-  · exact ⟨rfl,rfl,rfl,by omega⟩
-  exact ⟨rfl,rfl,rfl,by omega⟩
-lemma mark (pos : 0 < i) (eq : sixWord z v m s d i = m) : i % 6 = d := by
-  have := w.low
-  have := w.high
-  have := w.bounds
-  simp only [sixWord,ite_eq_right pos.ne'] at eq
-  split at eq
-  · omega
-  split at eq
-  · omega
-  omega
-lemma rootBefore (start : d < n) (stop : n < 18) :
-    ∃ k, SixRoot d k ∧ k < n ∧ n ≤ k + 6 := by
-  have := w.bounds
-  unfold SixRoot
-  by_cases small : n ≤ d + 6
-  · exact ⟨d,by omega⟩
-  by_cases mid : n ≤ d + 12
-  · exact ⟨d + 6,by omega⟩
-  exact ⟨d + 12,by omega⟩
-lemma block (rt : SixRoot d k) :
-    sixWord z v m s d k = m ∧ sixWord z v m s d (k + 1) = z ∧
-    sixWord z v m s d (k + 2) = v ∧ sixWord z v m s d (k + 3) = z ∧
-    sixWord z v m s d (k + 4) = v ∧ sixWord z v m s d (k + 5) = v ∧
-    sixWord z v m s d (k + 6) = m := by
-  rcases rt with rfl|rfl|rfl
-  all_goals
-    rcases w.offset with rfl|⟨rfl,_⟩|⟨rfl,_⟩
-    all_goals exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
-end SixTurn
-end OMA.CurlingCycle
-
-namespace OMA.CurlingProof.Isolated
-open OMA.CurlingWords OMA.CurlingCycle
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {a i k m s t v z : ℕ}
+variable {e : ℕ → ℤ} {i k m b s t v z P : ℕ}
 namespace Stream
 variable (h : Stream w A C R S B M L e)
 include h
@@ -1670,153 +1519,136 @@ lemma afterMZVZV (d : FinalTwo w C e B M z v m m)
     omega
   · exact eq
   exact False.elim (h.finalFour d i2 i3 (lt_of_eq_of_lt i4 d.below) eq)
-lemma sixBan (d : FinalTwo w C e B M z v m m) (g : SixTurn z v m s k) :
-    ¬ Often (weight e) (sixWord z v m s k) 18 := by
+lemma turnBan (d : FinalTwo w C e B M z v m b) (g : FinalTurn z v m b s k P) :
+    ¬ Often (weight e) (turnWord z v m b s k P) (3*P) := by
   intro o
-  have lt := h.wordOrder o 0 6 (by decide) (by decide) (by
-    intro j l _
-    rw [Nat.zero_add,Nat.zero_add,Nat.add_comm 6 j]
-    exact g.repeatSix l)
-  change s < sixWord z v m s k 6 at lt
-  rw [g.first.2.1] at lt
-  obtain ⟨i,_,cp⟩ := o 0
-  have last : weight e (i + 18) = sixWord z v m s k 18 := by
-    rcases g.offset with rfl|⟨rfl,_⟩|⟨_,eq⟩
-    · exact h.afterMZVZV d (i := i + 13) (cp 13 (by decide)) (cp 14 (by decide))
-        (cp 15 (by decide)) (cp 16 (by decide)) (cp 17 (by decide))
-    · exact h.afterVZ d (i := i + 16) (cp 16 (by decide)) (cp 17 (by decide))
-    exact False.elim (g.high.not_ge (eq ▸ lt.le))
-  have all (j : ℕ) (l : j ≤ 18) : weight e (i + j) = sixWord z v m s k j := by
-    rcases l.eq_or_lt with rfl|lo
-    · exact last
-    exact cp j lo
-  apply h.cube_free (i + 1) 6 (by decide)
-  intro j lo
-  rw [Nat.add_assoc i 1 j,Nat.add_assoc i (1 + j) 6,all _ (by omega),all _ (by omega)]
-  exact g.repeatSix (by omega)
-end Stream
-end OMA.CurlingProof.Isolated
-
-namespace OMA.CurlingCycle
-variable {z v m s d n k q t : ℕ} {x : ℕ → ℕ}
-namespace SixTurn
-variable (w : SixTurn z v m s d) (u : Paid x n q t)
-    (start : d < n) (stop : n < 18) (cp : ∀ j, j < n → x j = sixWord z v m s d j)
-    (top : x (n - q) ≠ m) (clip : t = 1 → x (n - q) ≠ v)
-include w u start stop cp top clip
-lemma inside : 3 * q < n + 1 + t := by
-  have := w.bounds
-  have := u.tag
-  have := u.fits
-  have := u.long
-  by_contra! bound
-  have zero := u.copies 0 (by omega) (by omega)
-  rw [Nat.zero_add,cp _ (by omega),cp _ (by omega)] at zero
-  change s = sixWord z v m s d q at zero
-  have atM := (cp d start).trans w.first.1
-  by_cases inside : d + q < n
-  · have eq := u.copies d (by omega) inside
-    rw [atM,cp _ inside] at eq
-    have := w.mark (by omega) eq.symm
-    rw [show q = 6 by omega,w.first.2.1] at zero
-    exact w.changed zero
-  have short : n - q < d := by
-    by_contra! high
-    exact top (by rwa [show n - q = d by omega])
-  rcases w.offset with rfl|⟨rfl,rfl⟩|⟨rfl,rfl⟩
-  · omega
-  · have lt := w.low.trans w.high
-    rw [show q = 2 by omega,w.first.1] at zero
-    exact lt.ne zero
-  have last : x (n - q) = v := by
-    rw [cp _ (by omega)]
-    rcases show n - q = 2 ∨ n - q = 3 by omega with l|l
-    · rw [l]
-      rfl
-    rw [l]
-    rfl
-  have tag : t ≠ 1 := fun ht => clip ht last
-  have := w.mark (by omega) zero.symm
-  omega
-theorem windowSix (rt : SixRoot d k) (l : k < n) (r : n ≤ k + 6) :
-    (n = k + 5 ∧ q = 2 ∧ t = 1) ∨ (n = 17 ∧ d = 4 ∧ q = 6 ∧ t = 1) := by
-  have := w.bounds
-  have := u.tag
-  have := u.fits
-  have := u.long
-  have bound := w.inside u start stop cp top clip
-  by_cases six : q = 6
-  · right
-    have fin : n = 17 := by omega
-    have tag : t = 1 := by omega
-    have lt := u.partialSource tag (by omega)
-    rw [show n - q + 1 = 12 by omega,show n + 1 - 3 * q = 0 by omega,
-      cp 12 (by omega),w.first.2.2.1,cp 0 (by omega)] at lt
-    change v < s at lt
-    have neq : d ≠ 1 := by
-      intro one
-      apply clip tag
-      rw [show n - q = 11 by omega,cp 11 (by omega),w.first.2.2.2 one]
-    have := w.offset
-    have := w.low
-    exact ⟨fin,by omega,six,tag⟩
-  left
-  obtain ⟨zero,_,_,three,_,five,_⟩ := w.block rt
-  have atM := (cp _ l).trans zero
-  have kd : k % 6 = d := by unfold SixRoot at rt; omega
-  have miss : k + 3 * q < n + 1 + t := by
-    by_contra! le
-    by_cases early : k + q < n
-    · have eq := u.copies k le early
-      rw [atM,cp _ early] at eq
-      have := w.mark (by omega) eq.symm
-      omega
-    have eq := u.copies (k - q) (by omega) (by omega)
-    rw [show k - q + q = k by omega,atM,cp _ (by omega)] at eq
-    have := w.mark (by omega) eq
-    omega
-  have two : q = 2 := by omega
-  by_cases last : n = k + 6
-  · have eq := u.copies (k + 3) (by omega) (by omega)
-    rw [show k + 3 + q = k + 5 by omega,cp _ (by omega),cp _ (by omega),three,five] at eq
-    exact False.elim (w.low.ne eq)
-  exact ⟨by omega,two,by omega⟩
-end SixTurn
-end OMA.CurlingCycle
-
-namespace OMA.CurlingProof.Isolated
-open OMA.CurlingWords OMA.CurlingCycle
-variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
-variable {e : ℕ → ℤ} {a i k m n s v z : ℕ}
-namespace Stream
-variable (h : Stream w A C R S B M L e)
-include h
-theorem sixStop (d : FinalTwo w C e B M z v m m) (g : SixTurn z v m s k)
-    (seed : Often (weight e) (sixWord z v m s k) (k + 1))
-    (after : k = 4 → ∀ i, weight e i = m → weight e (i + 1) = z) : False := by
   have := g.bounds
-  obtain ⟨n,x,a,lo,hi,o,c,cp,bad⟩ := h.firstChange seed (by omega) (h.sixBan d g)
-  by_cases exc : n = 17 ∧ k = 4
-  · obtain ⟨rfl,rfl⟩ := exc
-    have left : x 16 = m := cp 16 (by decide)
-    have right := after rfl (a + 16) ((c.text 16 (by decide)).trans left)
-    rw [show a + 16 + 1 = a + 17 by omega,c.text _ le_rfl] at right
-    exact bad right
-  obtain ⟨j,rt,l,r⟩ := g.rootBefore lo hi
+  have lt := h.wordOrder o 0 P (by omega) (by omega) (by
+    intro j l _
+    rw [Nat.zero_add,Nat.zero_add,Nat.add_comm P j]
+    exact g.periodic l)
+  rw [Nat.zero_add] at lt
+  change s < turnWord z v m b s k P P at lt
+  rcases g.mode with ⟨rfl,eq,_,off⟩|⟨rfl,_,off⟩
+  · subst b
+    obtain ⟨i,_,cp⟩ := o 0
+    have last : weight e (i+18) = turnWord z v m m s k 6 18 := by
+      rcases off with rfl|⟨rfl,_⟩|⟨rfl,rfl⟩
+      · exact h.afterMZVZV d (i := i+13) (cp 13 (by decide)) (cp 14 (by decide))
+          (cp 15 (by decide)) (cp 16 (by decide)) (cp 17 (by decide))
+      · exact h.afterVZ d (i := i+16) (cp 16 (by decide)) (cp 17 (by decide))
+      exact False.elim (g.high.not_ge lt.le)
+    have all (j : ℕ) (l : j ≤ 18) : weight e (i+j) = turnWord z v m m s k 6 j := by
+      rcases l.eq_or_lt with rfl|lo
+      · exact last
+      exact cp j lo
+    apply h.cube_free (i+1) 6 (by decide)
+    intro j lo
+    rw [Nat.add_assoc i 1 j,Nat.add_assoc i (1+j) 6,all _ (by omega),all _ (by omega)]
+    exact g.periodic (by omega)
+  rcases off with ⟨rfl,gt⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
+  · exact gt.not_gt lt
+  all_goals exact g.high.not_gt lt
+
+theorem turnStop (d : FinalTwo w C e B M z v m b) (g : FinalTurn z v m b s k P)
+    (seed : Often (weight e) (turnWord z v m b s k P) (k+1))
+    (after : k+2 = P → ∀ i, weight e i = m → weight e (i+1) = z) : False := by
+  have := g.bounds
+  obtain ⟨n,x,a,lo,hi,o,c,cp,bad⟩ := h.firstChange seed (by omega) (h.turnBan d g)
+  by_cases exc : n+1 = 3*P ∧ k+2 = P
+  · have root : TurnRoot P k (k+2*P) := .inr (.inr rfl)
+    obtain ⟨⟨zero,one,_⟩,_⟩ := g.block root
+    have last := after exc.2 (a+(k+2*P)) ((c.text _ (by omega)).trans ((cp _ (by omega)).trans zero))
+    rw [Nat.add_assoc,show k+2*P+1 = n by omega,c.text _ le_rfl] at last
+    rw [show k+2*P+1 = n by omega] at one
+    exact bad (last.trans one.symm)
+  obtain ⟨j,rt,l,r⟩ := FinalTurn.rootBefore lo hi
+  obtain ⟨block,last⟩ := g.block rt
   apply bad
-  refine h.march d c o cp l (by omega) (g.block rt) (by omega) ?_
+  refine h.march d c o cp l (by omega) block ?_ ?_
+  · intro end_
+    have eq : P = 7 := by omega
+    subst P
+    exact ⟨by have := g.mode; omega,last⟩
   intro j' p s' f q t win
   have := win.pos
   by_cases one : q = 1
   · exact .inl one
-  obtain ⟨test,top,clip⟩ := h.finalTest d c win (by omega)
-  rcases g.windowSix test lo hi cp top clip rt l r with ok|⟨last,four,_⟩
-  · exact .inr ok
-  exact False.elim (exc ⟨last,four⟩)
+  have big : 2 ≤ q := by omega
+  obtain ⟨test,top,clip⟩ := h.finalTest d c win big
+  have sec : t = 1 → x (n-q+1) ≠ m := by
+    intro tag
+    subst t
+    exact (h.clippedBelow d.row c big win).2
+  exact .inr ((g.window test lo hi cp top sec clip rt l r).resolve_right exc)
+lemma sevenBefore (d : FinalTwo w C e B M z v m b) (low : b < z) (i : ℕ)
+    (eq : weight e (i + 1) = m) : weight e i ≤ b := by
+  by_contra! gt
+  refine h.turnStop d (P := 7) (s := weight e i) (k := 1) ⟨d.lt,d.below,.inr ⟨rfl,low,.inl ⟨rfl,gt⟩⟩⟩ ?_ (by omega)
+  apply (twoOften (d.row.pair i)).change
+  intro j hj
+  rcases show j = 0 ∨ j = 1 by omega with rfl|rfl
+  · rfl
+  exact eq
+lemma sevenPrev (d : FinalTwo w C e B M z v m b) (low : b < z) (i : ℕ)
+    (eq : weight e (i + 1) = m) : weight e i = b :=
+  h.finalLowUnique d (d.row.present i) ((threeOften d.double).present (i := 2) (by decide))
+    ((h.sevenBefore d low i eq).trans_lt low) low
+end Stream
+end OMA.CurlingProof.Isolated
+
+namespace OMA.CurlingProof.Isolated
+open OMA.CurlingWords OMA.CurlingCycle
+variable {w : Line} {A C : Marker} {R S : Row} {B M L : ℤ}
+variable {e : ℕ → ℤ} {b m v z : ℕ}
+namespace Stream
+variable (h : Stream w A C R S B M L e)
+include h
+lemma sevenAfter (d : FinalTwo w C e B M z v m b) (low : b < z) (i : ℕ)
+    (eq : weight e i = m) : weight e (i + 1) = z := by
+  rcases h.finalLetters d (i + 1) with lt|yes|right|high
+  · have top := h.finalJumpAt d lt
+    have next := h.sevenPrev d low (i + 1) top
+    apply False.elim
+    refine h.turnStop d (P := 7) (s := m) (k := 2) ⟨d.lt,d.below,.inr ⟨rfl,low,.inr (.inl ⟨rfl,rfl⟩)⟩⟩
+      ((d.row.short i (by decide : 3 ≤ 4)).change ?_) (by omega)
+    intro j hj
+    rcases show j = 0 ∨ j = 1 ∨ j = 2 by omega with rfl|rfl|rfl
+    · exact eq
+    · exact next
+    exact top
+  · exact yes
+  · have p := d.row.pair i
+    rw [eq,right] at p
+    exact False.elim (h.noMV d.toSoleHigh p)
+  have := h.sevenPrev d low i high
+  have := d.lt
+  have := d.below
+  omega
+lemma sevenShortFromLow (d : FinalTwo w C e B M z v m b) (low : b < z) (i : ℕ)
+    (i0 : weight e i = m) (i1 : weight e (i + 1) = z)
+    (i2 : weight e (i + 2) = v) (i3 : weight e (i + 3) = v)
+    (i4 : weight e (i + 4) = b) : False := by
+  have i5 := h.finalJumpAt d (lt_of_eq_of_lt i4 low)
+  refine h.turnStop d (P := 7) (s := m) (k := 5) ⟨d.lt,d.below,.inr ⟨rfl,low,.inr (.inr ⟨rfl,rfl⟩)⟩⟩
+    ((d.seen i (n := 6) (by omega)).change ?_) (fun _ => h.sevenAfter d low)
+  intro j hj
+  rcases show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 by omega with
+    rfl|rfl|rfl|rfl|rfl|rfl
+  · exact i0
+  · exact i1
+  · exact i2
+  · exact i3
+  · exact i4
+  exact i5
+theorem sevenEnd (d : FinalTwo w C e B M z v m b) (lo : b < z) :
+    SevenEnd w C e B M z v m b :=
+  ⟨d,lo,h.sevenPrev d lo,h.sevenAfter d lo,h.sevenShortFromLow d lo⟩
+
 lemma sixPrev (d : FinalTwo w C e B M z v m m) (i : ℕ)
     (eq : weight e (i + 1) = m) : weight e i = v := by
   by_contra ne
-  refine h.sixStop d (s := weight e i) (k := 1) ⟨d.lt,d.below,ne,.inl rfl⟩ ?_ (by omega)
+  refine h.turnStop d (P := 6) (s := weight e i) (k := 1) ⟨d.lt,d.below,.inl ⟨rfl,rfl,ne,.inl rfl⟩⟩ ?_ (by omega)
   apply (twoOften (d.row.pair i)).change
   intro j hj
   rcases show j = 0 ∨ j = 1 by omega with rfl|rfl
@@ -1840,7 +1672,7 @@ lemma sixAfter (d : FinalTwo w C e B M z v m m) (i : ℕ)
 lemma sixTwo (d : FinalTwo w C e B M z v m m) (i : ℕ)
     (l : weight e i = z) (mid : weight e (i + 1) = v)
     (last : weight e (i + 2) = m) : False := by
-  refine h.sixStop d (s := z) (k := 2) ⟨d.lt,d.below,d.lt.ne,.inr (.inl ⟨rfl,rfl⟩)⟩
+  refine h.turnStop d (P := 6) (s := z) (k := 2) ⟨d.lt,d.below,.inl ⟨rfl,rfl,d.lt.ne,.inr (.inl ⟨rfl,rfl⟩)⟩⟩
     ((d.row.short i (by decide : 3 ≤ 4)).change ?_) (by omega)
   intro j hj
   rcases show j = 0 ∨ j = 1 ∨ j = 2 by omega with rfl|rfl|rfl
@@ -1850,7 +1682,7 @@ lemma sixTwo (d : FinalTwo w C e B M z v m m) (i : ℕ)
 lemma sixFour (d : FinalTwo w C e B M z v m m) (i : ℕ)
     (i0 : weight e i = m) (i1 : weight e (i + 1) = z) (i2 : weight e (i + 2) = v)
     (i3 : weight e (i + 3) = v) (i4 : weight e (i + 4) = m) : False := by
-  refine h.sixStop d (s := m) (k := 4) ⟨d.lt,d.below,d.below.ne',.inr (.inr ⟨rfl,rfl⟩)⟩
+  refine h.turnStop d (P := 6) (s := m) (k := 4) ⟨d.lt,d.below,.inl ⟨rfl,rfl,d.below.ne',.inr (.inr ⟨rfl,rfl⟩)⟩⟩
     ((d.seen i (n := 5) (by omega)).change ?_) (fun _ => h.sixAfter d)
   intro j hj
   rcases show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 by omega with rfl|rfl|rfl|rfl|rfl

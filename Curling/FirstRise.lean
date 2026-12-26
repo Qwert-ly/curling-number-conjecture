@@ -178,7 +178,7 @@ variable {e : ℕ → ℤ} {a b i m n q r t v y z : ℕ}
 namespace Stream
 variable (h : Stream w A C R S B M L e)
 include h
-lemma middleChoice (d : FirstRise w C e B M z m m) (l : Present (weight e) a)
+lemma middleChoice (d : FirstRise w C e B M z m y) (l : Present (weight e) a)
     (lo : z < a) (hi : a < m) :
     ∃ y, Triple (weight e) m z y ∧ Selection w C e B 0 m a y := by
   obtain ⟨x,word,_,_,_,_,four,five,sel⟩ := h.sixRise d (h.highTriple d l lo) hi
@@ -186,7 +186,7 @@ lemma middleChoice (d : FirstRise w C e B M z m m) (l : Present (weight e) a)
   change Triple _ (x 4) (x 5) (x 6) at tr
   rw [four,five] at tr
   exact ⟨_,tr,sel⟩
-theorem middlePay (d : FirstRise w C e B M z m m) (l : Present (weight e) a)
+theorem middlePay (d : FirstRise w C e B M z m y) (l : Present (weight e) a)
     (lo : z < a) (hi : a < m) :
     ∃ n j p s f q, F3Trace.Window w C e n j p s f B q 0 ∧
       weight e (n - q) = m ∧ weight e (n - 3 * q) = a := by

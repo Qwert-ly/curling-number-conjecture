@@ -176,24 +176,28 @@ def FullTriple (V : List ℤ) (p : ℕ) : Prop :=
 instance (V : List ℤ) (p : ℕ) : Decidable (FullTriple V p) := by
   unfold FullTriple
   infer_instance
+lemma visible {L : Data} {i : ℕ} {W : List ℤ} (out : outputs L) (late : L.length < i)
+    (h : Occurs (letter L) i W) (p : ℕ) (hit : FullTriple W p) :
+    Occurs (letter L) i (W++[3]) := by
+  apply occ_snoc h
+  obtain ⟨pos,lim,ag⟩ := hit
+  let a := i+W.length-3*p-1
+  have tile : Tile (letter L) (a+1) p := by
+    refine ⟨pos,?_⟩
+    intro k hk
+    have e := ag ⟨k,hk⟩
+    change digit W (W.length-3*p+k) = digit W (W.length-3*p+k+p) at e
+    rw [show a+1+k = i+(W.length-3*p+k) by omega,Nat.add_assoc i,
+      h (W.length-3*p+k) (by omega),h (W.length-3*p+k+p) (by omega)]
+    exact e
+  have val := forward_force out a p (by omega) tile
+  rwa [show a+3*p+1 = i+W.length by omega] at val
 lemma recurring_three {L : Data} (out : outputs L)
     {V : List ℤ} (recV : RecurrentFactor (letter L) V) {p : ℕ}
     (test : FullTriple V p) : RecurrentFactor (letter L) (V++[3]) := by
   intro b
   obtain ⟨i,hi,occ⟩ := recV (b+L.length+1)
-  obtain ⟨pos,lim,ag⟩ := test
-  let a := i+V.length-3*p-1
-  have tile : Tile (letter L) (a+1) p := by
-    refine ⟨pos,?_⟩
-    intro j hj
-    have e := ag ⟨j,hj⟩
-    change digit V (V.length-3*p+j) = digit V (V.length-3*p+j+p) at e
-    rw [show a+1+j = i+(V.length-3*p+j) by omega, Nat.add_assoc i,
-      occ _ (by omega),occ _ (by omega)]
-    exact e
-  have val := forward_force out a p (by omega) tile
-  rw [show a+3*p+1 = i+V.length by omega] at val
-  exact ⟨i,by omega,occ_snoc occ val⟩
+  exact ⟨i,by omega,visible out (by omega) occ p test⟩
 def transitionCheck (V : List ℤ) : ℕ → Bool
   | 0 => decide (NoPartial V)
   | p+1 => decide (FullTriple V (p+1))
@@ -403,62 +407,7 @@ theorem by_seals {L : Data} (guard : Guard (letter L) [3,3,2,2,2])
   obtain ⟨vl,vh,_,_,ve,_⟩ := av
   exact ⟨U,V,⟨by omega,uh,ue,ru,alone_stiff su⟩,
     ⟨by omega,vh,ve,rv,alone_stiff sv⟩,both_alone su sv ne⟩
-def missing (W : List ℤ) (p : ℕ) : ℕ → Bool
-  | 0 => false
-  | k+1 => decide (W.length ≤ k+3*p ∧ digit W k ≠ digit W (k+p)) || missing W p k
-def blockedBelow (W : List ℤ) : ℕ → Bool
-  | 0 => true
-  | p+1 => missing W (p+1) (W.length-(p+1)) && blockedBelow W p
-def certify : List ℤ → List ℕ → Bool
-  | _, [] => true
-  | W, 0::ps => blockedBelow W ((W.length-1)/2) && certify (W++[2]) ps
-  | W, (p+1)::ps => decide (FullTriple W (p+1)) && certify (W++[3]) ps
-lemma missing_ok {p k : ℕ} (h : missing W p k = true) :
-    ∃ j < k, W.length ≤ j+3*p ∧ digit W j ≠ digit W (j+p) := by
-  induction k with
-  | zero => simp [missing] at h
-  | succ k ih =>
-    rw [missing,Bool.or_eq_true] at h
-    rcases h with h | h
-    · exact ⟨k,by omega,of_decide_eq_true h⟩
-    · obtain ⟨j,lt,bad⟩ := ih h
-      exact ⟨j,by omega,bad⟩
-lemma blocked_ok {p k : ℕ} (h : blockedBelow W k = true)
-    (pos : 0 < p) (lim : p ≤ k) :
-    missing W p (W.length-p) = true := by
-  induction k with
-  | zero => omega
-  | succ k ih =>
-    rw [blockedBelow,Bool.and_eq_true] at h
-    by_cases eq : p = k+1
-    · rw [eq]
-      exact h.1
-    · exact ih h.2 (by omega)
-lemma small_ok (h : blockedBelow W ((W.length-1)/2) = true) :
-    NoPartial W := by
-  intro p pos low
-  obtain ⟨j,lt,ge,bad⟩ := missing_ok (blocked_ok h pos (by omega))
-  exact ⟨⟨j,by omega⟩,ge,by change j+p.val < W.length; omega,bad⟩
-lemma certify_ok {ps : List ℕ} (test : certify W ps = true) :
-    checkedSteps W ps = true := by
-  induction ps generalizing W with
-  | nil => rfl
-  | cons p ps ih =>
-    rw [checkedSteps,Bool.and_eq_true]
-    cases p with
-    | zero =>
-      rw [certify,Bool.and_eq_true] at test
-      exact ⟨decide_eq_true (small_ok test.1),ih test.2⟩
-    | succ p =>
-      rw [certify,Bool.and_eq_true] at test
-      exact ⟨test.1,ih test.2⟩
 variable {L : Data}
-theorem force_suffix (hn : Witness L) (out : outputs L)
-    (inv : Bits L) (h : RecurrentFactor (letter L) W)
-    (ps : List ℕ) (pos : ℕ)
-    (ok : certify W ps = true) (part : Inside (W++ps.map emits) V pos) :
-    RecurrentFactor (letter L) V :=
-  again (follow_checked hn out inv h ps (certify_ok ok)) part
 def Excluded (X : Past) (W : List ℤ) : Prop :=
   ∃ N, ∀ i ≥ N, ¬ Occurs X i W
 lemma eventually_omit (h : ¬ RecurrentFactor X W) : Excluded X W := by
@@ -502,131 +451,34 @@ variable {L : Data} {X : Past} {W U V : List ℤ} {i j n g : ℕ}
 def firstMark : List ℤ := [3,3,2,2,2,3,2]
 def lastMark : List ℤ := [2,3,2,2,2,3,2,2,2,3,3,2]
 def alt1 : List ℤ := [3,3,2,3]
-def target1 : List ℤ := [3,3,2,3,2,2,2,3,2]
-def cert1 : List ℕ := [0,0,0,1,0]
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 8192 in
-theorem verified1 : certify alt1 cert1 = true := by
-  decide +kernel
-set_option maxRecDepth 8192 in
-theorem cut1 : Inside (alt1++cert1.map emits) target1 0 := by
-  decide +kernel
-theorem omit1 (hn : Witness L) (out : outputs L)
-    (inv : Bits L) (ru : RecurrentFactor (letter L) firstMark)
-    (np : ¬ Pair (letter L)) : Excluded (letter L) alt1 := by
-  apply eventually_omit
-  intro h
-  have tr := force_suffix hn out inv h cert1 0 verified1 cut1
-  exact np (by_anchors ru tr (by decide +kernel))
 def alt2 : List ℤ := [3,3,2,2,3]
-def target2 : List ℤ := [3,3,2,2,3,2]
-def cert2 : List ℕ := [0]
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 8192 in
-theorem verified2 : certify alt2 cert2 = true := by
-  decide +kernel
-set_option maxRecDepth 8192 in
-theorem cut2 : Inside (alt2++cert2.map emits) target2 0 := by
-  decide +kernel
-theorem omit2 (hn : Witness L) (out : outputs L)
-    (inv : Bits L) (ru : RecurrentFactor (letter L) firstMark)
-    (np : ¬ Pair (letter L)) : Excluded (letter L) alt2 := by
-  apply eventually_omit
-  intro h
-  have tr := force_suffix hn out inv h cert2 0 verified2 cut2
-  exact np (by_anchors ru tr (by decide +kernel))
 def alt5 : List ℤ := [3,3,2,2,2,3,2,3]
-def target5 : List ℤ := [3,2,2,3,2,2,2,3,3,2]
-def cert5 : List ℕ := [0,0,0,1,0,0,0,1,0,0,4,0,0,0,1,0,0,0,1,0,4,0,0,0,1,0,0,0,1,0,0,4,0,0,0,1,0,0,0,1,0,4,0,0,0,1,0,0,0,1,0,0,4,0,0,0,1,21,0]
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 8192 in
-theorem verified5 : certify alt5 cert5 = true := by
-  decide +kernel
-set_option maxRecDepth 8192 in
-theorem cut5 : Inside (alt5++cert5.map emits) target5 57 := by
-  decide +kernel
-theorem omit5 (hn : Witness L) (out : outputs L)
-    (inv : Bits L) (ru : RecurrentFactor (letter L) lastMark)
-    (guard : Guard (letter L) [3,3,2,2,2]) (np : ¬ Pair (letter L)) :
-    Excluded (letter L) alt5 := by
-  apply eventually_omit
-  intro h
-  have tr := force_suffix hn out inv h cert5 57 verified5 cut5
-  exact np (by_seals guard ru tr (by decide +kernel))
 def alt6 : List ℤ := [3,3,2,2,2,3,2,2,3]
-def target6 : List ℤ := [3,2,3,2,2,2,3,3,2]
-def cert6 : List ℕ := [0,0,0,1,0,0,0,1,0,4,0,0,0,1,0,0,0,1,0,0,4,0,0,0,1,0,0,0,1,0,4,0,0,0,1,0,0,0,1,0,0,4,0,0,0,1,0,0,0,1,0,4,0,0,0,1,21,0]
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 8192 in
-theorem verified6 : certify alt6 cert6 = true := by
-  decide +kernel
-set_option maxRecDepth 8192 in
-theorem cut6 : Inside (alt6++cert6.map emits) target6 58 := by
-  decide +kernel
-theorem omit6 (hn : Witness L) (out : outputs L)
-    (inv : Bits L) (ru : RecurrentFactor (letter L) lastMark)
-    (guard : Guard (letter L) [3,3,2,2,2]) (np : ¬ Pair (letter L)) :
-    Excluded (letter L) alt6 := by
-  apply eventually_omit
-  intro h
-  have tr := force_suffix hn out inv h cert6 58 verified6 cut6
-  exact np (by_seals guard ru tr (by decide +kernel))
 def alt9 : List ℤ := [3,3,2,2,2,3,2,2,2,3,2,3]
-def target9 : List ℤ := [3,2,2,3,3,2]
-def cert9 : List ℕ := [0,0,0,1,0,0,0,1,0,0,4,0,0,0,1,0,0,0,1,0,4,0,0,0,1,0,0,0,1,0,0,4,0,0,0,1,0,0,0,1,0,4,0,0,0,1,0,0,0,1,0,0,4,21,0]
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 8192 in
-theorem verified9 : certify alt9 cert9 = true := by
-  decide +kernel
-set_option maxRecDepth 8192 in
-theorem cut9 : Inside (alt9++cert9.map emits) target9 61 := by
-  decide +kernel
-theorem omit9 (hn : Witness L) (out : outputs L)
-    (inv : Bits L) (ru : RecurrentFactor (letter L) lastMark)
-    (guard : Guard (letter L) [3,3,2,2,2]) (np : ¬ Pair (letter L)) :
-    Excluded (letter L) alt9 := by
-  apply eventually_omit
-  intro h
-  have tr := force_suffix hn out inv h cert9 61 verified9 cut9
-  exact np (by_seals guard ru tr (by decide +kernel))
 def alt10 : List ℤ := [3,3,2,2,2,3,2,2,2,3,2,2,3]
-def target10 : List ℤ := [3,2,3,3,2]
-def cert10 : List ℕ := [0,0,0,1,0,0,0,1,0,4,0,0,0,1,0,0,0,1,0,0,4,0,0,0,1,0,0,0,1,0,4,0,0,0,1,0,0,0,1,0,0,4,0,0,0,1,0,0,0,1,0,4,21,0]
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 8192 in
-theorem verified10 : certify alt10 cert10 = true := by
-  decide +kernel
-set_option maxRecDepth 8192 in
-theorem cut10 : Inside (alt10++cert10.map emits) target10 62 := by
-  decide +kernel
-theorem omit10 (hn : Witness L) (out : outputs L)
-    (inv : Bits L) (ru : RecurrentFactor (letter L) lastMark)
-    (guard : Guard (letter L) [3,3,2,2,2]) (np : ¬ Pair (letter L)) :
-    Excluded (letter L) alt10 := by
-  apply eventually_omit
-  intro h
-  have tr := force_suffix hn out inv h cert10 62 verified10 cut10
-  exact np (by_seals guard ru tr (by decide +kernel))
+
+/-- The four longer alternatives have the same two runs of checks, up to
+rotation. The final two checks use a cube of period 21 and a forced 2.
+In each case the last letter is at position 67 (counting from one). -/
+def longChecks (W : List ℤ) :=
+  let a := [0,0,0,1,0,0,0,1,0,0,4]
+  let b := [0,0,0,1,0,0,0,1,0,4]
+  let block := if W.length % 2 = 0 then a++b else b++a
+  (block++block++block).take (65-W.length) ++ [21,0]
+
+/-- The proposed periods have no authority of their own. Check each
+extension, then extract the recurrent factor that conflicts with a marker. -/
+lemma exclude (hn : Witness L) (out : outputs L) (inv : Bits L) (np : ¬ Pair (letter L))
+    (W V : List ℤ) (ps : List ℕ) (n : ℕ)
+    (test : checkedSteps W ps = true ∧ Inside (W++ps.map emits) V n)
+    (hit : RecurrentFactor (letter L) V → Pair (letter L)) : Excluded (letter L) W :=
+  eventually_omit fun live =>
+    np (hit (again (follow_checked hn out inv live ps test.1) test.2))
+
 def shortGap : List ℤ := [2,2,2,3,3]
 def midGap : List ℤ := [2,2,2,3,2,2,2,3,3]
 def headGap : List ℤ := [2,2,2,3]
 def initial : List ℤ := [3,3]++BasicGap++BasicGap
-lemma visible (out : outputs L) (late : L.length < i)
-    (h : Occurs (letter L) i W) (p : ℕ) (hit : FullTriple W p) :
-    Occurs (letter L) i (W++[3]) := by
-  apply occ_snoc h
-  obtain ⟨pos,lim,ag⟩ := hit
-  let a := i+W.length-3*p-1
-  have tile : Tile (letter L) (a+1) p := by
-    refine ⟨pos,?_⟩
-    intro k hk
-    have e := ag ⟨k,hk⟩
-    change digit W (W.length-3*p+k) = digit W (W.length-3*p+k+p) at e
-    rw [show a+1+k = i+(W.length-3*p+k) by omega,Nat.add_assoc i,
-      h (W.length-3*p+k) (by omega),h (W.length-3*p+k+p) (by omega)]
-    exact e
-  have val := forward_force out a p (by omega) tile
-  rwa [show a+3*p+1 = i+W.length by omega] at val
 lemma avoid (inv : Bits L) (hi : 0 < i)
     (h : Occurs (letter L) i W) (no : ¬ Occurs (letter L) i (W++[3])) :
     Occurs (letter L) i (W++[2]) := by
@@ -683,35 +535,27 @@ lemma add_right (a : Occurs X i U) (b : Occurs X (i+U.length) V) :
   have eq : u = k+U.length := by dsimp [k]; omega
   rw [eq,dig_right,show i+(k+U.length) = i+U.length+k by omega]
   exact b k (by omega)
+lemma next_gap (choicesAt : Choices X n) (ge : n ≤ i)
+    (h : Occurs X i W) (ready : Ready W) :
+    Occurs X (i+W.length) shortGap ∨ Occurs X (i+W.length) midGap ∨
+    Occurs X (i+W.length) BasicGap := by
+  obtain ⟨size,a,b⟩ := ready
+  have u : X (i+W.length-2) = 3 := by
+    rw [show i+W.length-2 = i+(W.length-2) by omega,h _ (by omega),a]
+  have v : X (i+W.length-2+1) = 3 := by
+    rw [show i+W.length-2+1 = i+(W.length-1) by omega,h _ (by omega),b]
+  have next := choicesAt (i+W.length-2) (by omega) u v
+  rwa [show i+W.length-2+2 = i+W.length by omega] at next
 lemma continue_gap (choicesAt : Choices X n) (ge : n ≤ i)
     (h : Occurs X i W) (ready : Ready W) :
     Occurs X i (W++shortGap) ∨ Occurs X i (W++midGap) ∨
-    Occurs X i (W++BasicGap) := by
-  obtain ⟨size,a,b⟩ := ready
-  have u : X (i+W.length-2) = 3 := by
-    rw [show i+W.length-2 = i+(W.length-2) by omega,h (W.length-2) (by omega),a]
-  have v : X (i+W.length-2+1) = 3 := by
-    rw [show i+W.length-2+1 = i+(W.length-1) by omega,h (W.length-1) (by omega),b]
-  have next := choicesAt (i+W.length-2) (by omega) u v
-  rw [show i+W.length-2+2 = i+W.length by omega] at next
-  rcases next with next | next | next
-  · exact Or.inl (add_right h next)
-  · exact Or.inr (Or.inl (add_right h next))
-  · exact Or.inr (Or.inr (add_right h next))
+    Occurs X i (W++BasicGap) :=
+  (next_gap choicesAt ge h ready).imp (add_right h) (Or.imp (add_right h) (add_right h))
 lemma continue_first (choicesAt : Choices X n) (ge : n ≤ i)
     (h : Occurs X i W) (ready : Ready W) : Occurs X i (W++headGap) := by
-  obtain ⟨size,a,b⟩ := ready
   apply add_right h
-  have u : X (i+W.length-2) = 3 := by
-    rw [show i+W.length-2 = i+(W.length-2) by omega,h (W.length-2) (by omega),a]
-  have v : X (i+W.length-2+1) = 3 := by
-    rw [show i+W.length-2+1 = i+(W.length-1) by omega,h (W.length-1) (by omega),b]
-  have next := choicesAt (i+W.length-2) (by omega) u v
-  rw [show i+W.length-2+2 = i+W.length by omega] at next
-  rcases next with next | next | next
-  · exact from_inside (n := 0) next (by decide +kernel)
-  · exact from_inside (n := 0) next (by decide +kernel)
-  · exact from_inside (n := 0) next (by decide +kernel)
+  rcases next_gap choicesAt ge h ready with next|next|next
+  all_goals exact from_inside (n := 0) next (by decide +kernel)
 def Trap (W : List ℤ) (a p : ℕ) : Prop :=
   0 < p ∧ a+3*p ≤ W.length ∧ digit W a = 3 ∧ digit W (a+3*p-1) = 3 ∧
     ∀ u : Fin (2*p), digit W (a+u.val) = digit W (a+u.val+p)
@@ -766,12 +610,21 @@ theorem exists_pair (L : Data) (hn : Witness L) (inv : Bits L) (out : outputs L)
   have rv : RecurrentFactor (letter L) lastMark :=
     again seed (n := 4) (by decide +kernel)
   by_contra np
-  have a := omit1 hn out inv ru np
-  have b := omit2 hn out inv ru np
-  have g : Guard (letter L) [3,3,2,2,2] :=
-    force_two inv (force_two inv (start_guard out inv) a) b
-  obtain ⟨N,step⟩ := choices out inv g (omit5 hn out inv rv g np)
-    (omit6 hn out inv rv g np) (omit9 hn out inv rv g np) (omit10 hn out inv rv g np)
+  have a := exclude hn out inv np alt1 [3,3,2,3,2,2,2,3,2] [0,0,0,1,0] 0
+    (by decide +kernel) (fun tr => by_anchors ru tr (by decide +kernel))
+  have b := exclude hn out inv np alt2 [3,3,2,2,3,2] [0] 0
+    (by decide +kernel) (fun tr => by_anchors ru tr (by decide +kernel))
+  have g := force_two inv (force_two inv (start_guard out inv) a) b
+  have excludeLong (W V : List ℤ)
+      (test : checkedSteps W (longChecks W) = true ∧
+        Inside (W++(longChecks W).map emits) V (67-V.length))
+      (pair : Sealed lastMark ∧ Sealed V ∧ Different lastMark V) :=
+    exclude hn out inv np W V (longChecks W) _ test (fun tr => by_seals g rv tr pair)
+  obtain ⟨N,step⟩ := choices out inv g
+    (excludeLong alt5 [3,2,2,3,2,2,2,3,3,2] (by decide +kernel) (by decide +kernel))
+    (excludeLong alt6 [3,2,3,2,2,2,3,3,2] (by decide +kernel) (by decide +kernel))
+    (excludeLong alt9 [3,2,2,3,3,2] (by decide +kernel) (by decide +kernel))
+    (excludeLong alt10 [3,2,3,3,2] (by decide +kernel) (by decide +kernel))
   exact dead out step seed
 end Duo.BinaryPair
 end OMA.CurlingProof
