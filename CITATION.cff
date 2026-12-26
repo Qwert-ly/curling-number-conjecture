@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "Please cite the project, its author and the exact Git revision used."
 title: "The curling number conjecture for finite integer words"
 type: software
+repository-code: "https://github.com/Qwert-ly/curling-number-conjecture"
 authors:
   - name: "Qwert-ly"
 license: Apache-2.0

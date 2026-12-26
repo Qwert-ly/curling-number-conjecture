@@ -1,5 +1,7 @@
 # The curling number conjecture
 
+[![Linux build and sandboxed proof verification](https://github.com/Qwert-ly/curling-number-conjecture/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/Qwert-ly/curling-number-conjecture/actions/workflows/ci.yml?query=branch%3Amain)
+
 [中文导览](README.zh-CN.md) · [Proof guide](docs/PROOF_OVERVIEW.md) · [Statement audit](docs/STATEMENT.md) · [R3 source map](docs/R3_MAP.md) · [Verification](docs/VERIFICATION.md)
 
 **Every nonempty finite word of integers eventually produces a 1 under
@@ -80,7 +82,10 @@ python scripts/check_circle.py
 ```
 
 On Linux with bubblewrap, run `python3 scripts/comparator.py` to compare
-all five targets using Lean, NanoDa and con-ron. [Verification details](docs/VERIFICATION.md)
+all five targets using Lean, NanoDa and con-ron. The
+[Actions summary](https://github.com/Qwert-ly/curling-number-conjecture/actions/workflows/ci.yml?query=branch%3Amain)
+for each successful run lists the claims, the kernel verdicts and the sandbox
+flag reported by Comparator. [Verification details](docs/VERIFICATION.md)
 distinguish a clean build, axiom inspection, kernel replay, the local
 Windows comparison and the Linux sandbox check. The five intentional
 statement holes in `Challenge.lean` are isolated from the proofs.
@@ -93,7 +98,7 @@ argument builds on work by @para1lel. See [production and sources](docs/DISCOVER
 [formalization.yaml](formalization.yaml) and [CITATION.cff](CITATION.cff).
 The project is distributed under [Apache-2.0](LICENSE).
 
-This is a locally checked development prepared against the
+This development follows the
 [Palomar submission guidelines](https://palomar-registry.org/how-to-submit).
 It carries no claim of registry acceptance, independent human review or
 priority.

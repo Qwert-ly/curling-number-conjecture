@@ -2,7 +2,22 @@
 
 [Statement audit](STATEMENT.md) · [Proof guide](PROOF_OVERVIEW.md) · [Project metadata](../formalization.yaml)
 
-## Local results
+## Linux verification on GitHub Actions
+
+Open the [workflow runs on main](https://github.com/Qwert-ly/curling-number-conjecture/actions/workflows/ci.yml?query=branch%3Amain)
+and select the commit you want to inspect. The [workflow](../.github/workflows/ci.yml)
+builds the proof, inspects the axiom dependencies, then runs the
+[comparison helper](../scripts/comparator.py) with bubblewrap on Ubuntu.
+The Windows checks below are independent of this workflow.
+
+The helper reads Comparator's JSON report. It requires `sandboxed: true`,
+an accepted verdict, successful statement and axiom checks, and successful
+replay by all three named kernels. It lists those results and the five
+theorem names in the job log and the GitHub Actions summary. The earlier
+[initial run](https://github.com/Qwert-ly/curling-number-conjecture/actions/runs/51937516972)
+uses Comparator's plain-text log.
+
+## Local Windows results
 
 Checked on **26 December 2026** on Windows x86-64. The Lean release is
 [4.37.1](../lean-toolchain). The [manifest](../lake-manifest.json) pins
@@ -33,9 +48,8 @@ privately generated modules or local path dependencies.
 the two bundled external checkers registered in a temporary configuration.
 Windows lacks the Linux bubblewrap sandbox used by the template. This run
 provides evidence about the exported proof on a trusted local checkout.
-Do not use that mode to judge an untrusted submission. The sandboxed
-Linux workflow has not been run here. The Palomar service has not verified,
-rendered, reviewed or registered this repository.
+Do not use that mode to judge an untrusted submission. This repository
+has not been submitted to Palomar.
 
 ## Build from the source archive
 
@@ -116,4 +130,4 @@ directly. Selected standalone validator functions also checked the
 toolchain version, manifest, license filename and Comparator configuration.
 The license text matches the template exactly. The complete Linux registry
 pipeline, including its own license detector and resource limits, was not
-executed. [CI](../.github/workflows/ci.yml) is provided for future use.
+executed.

@@ -1,5 +1,7 @@
 # 卷曲数猜想的 Lean 证明
 
+[![Linux 构建与沙箱核验](https://github.com/Qwert-ly/curling-number-conjecture/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/Qwert-ly/curling-number-conjecture/actions/workflows/ci.yml?query=branch%3Amain)
+
 [English](README.md) · [中文图文讲解](docs/article.zh-CN.html) · [纸带实验室](docs/index.html) · [英文证明导读](docs/PROOF_OVERVIEW.md) · [R3 对照表](docs/R3_MAP.md)
 
 拿一列有限且非空的整数。每次只看紧贴末尾的连续重复，试遍所有非空块的长度，把能凑出的最多份数写到右边。无论起点怎么选，规则总会写出 1。起点里自带的 1 不算。
@@ -30,6 +32,8 @@ python scripts/check_statement.py
 python scripts/check_examples.py
 python scripts/check_circle.py
 ```
+
+在装有 bubblewrap 的 Linux 上，运行 `python3 scripts/comparator.py` 即可做沙箱复验。也可以打开 [GitHub Actions](https://github.com/Qwert-ly/curling-number-conjecture/actions/workflows/ci.yml?query=branch%3Amain)，点进对应提交的运行摘要，查看 `sandboxed: true`、五项定理和三个内核的结果。
 
 [题面对照](docs/STATEMENT.md)解释了步数、量词和 1 的含义。[核验记录](docs/VERIFICATION.md)区分了本机实际核验、Linux 沙箱复验和外部审查。题面文件有五处供 Comparator 比对的占位声明。解答独立编译，公理审计只出现 `propext`、`Classical.choice`、`Quot.sound`。
 
