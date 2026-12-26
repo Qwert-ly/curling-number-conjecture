@@ -16,9 +16,10 @@ eight-entry certificate make this distinction visible in the formal claims.
 The [Formal Conjectures authors](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/Arxiv/0912.2382/CurlingNumberConjecture.lean)
 supplied the integer-list formulation, basic lemmas and target.
 The [cropping argument contributed by @para1lel](https://github.com/lefttosolve2/open-math-agents/pull/222059)
-is credited in [Restart.lean](../Curling/Restart.lean). It is used to discard
-an old prefix once an exceptional letter can no longer participate in a
-repeated ending.
+was used in the earlier standalone version to discard an old prefix once
+an exceptional letter could no longer participate in a repeated ending.
+That contribution is part of the history of this work. The revised
+[preparation](../Curling/Orbit.lean#L535) retains the entire prefix.
 
 ## How the argument developed
 
@@ -47,6 +48,11 @@ The original R3 record uses Lean 4.33.1. This repository ports the
 standalone development to Lean 4.37.1 and splits the shared mathematics
 into reusable modules. It includes separate files for the finite-alphabet
 argument and the sharp eight-entry result.
+
+The original double-switch calculation looked for two incompatible
+patterns in the same 65 returns. The revised proof uses recurrence to
+find them at different visits. It checks [windows of at most 36
+returns](../Curling/Certificates.lean#L1833) and has no intermediate tables.
 
 This choice keeps the build independent of the submission platform and
 avoids repeating support lemmas across sibling files. The two presentations

@@ -200,7 +200,7 @@ const pages=[
 ['车站','总长度最大的路标对','离 C 还剩几个 A？','选两个反复出现、以 2 结尾、彼此不重叠的硬块 A 和 C，要求总长度最大。从不同的 A 出发，走到后面第一个 C，看看哪几段路相同。','整趟路本身也是硬块。否则把终点 C 左移一份，就会提前遇到 C，或撞上 A。两趟同向的路如果相交，只能在同一个 C 结束。若靠右对不齐，它们自己就是一对总长度更大的不相交硬块，和最初的选择矛盾。所以短路程是长路程的末段。u、v、w 各代表一段固定的数字。'],
 ['H1 剪短','H1 · 两次 C 之间都有 A','把多出来的两个 A 遮住','H1 要排除一串能无限延续的计数。相邻两次 C 之间有几个 A，就记几。上面是计数，下面是站名。三组的第一趟分别经过 4 个、2 个、2 个 A。','把每道分界线都挪到下一个 A 的末位 2 之前，剪去多余的开头，三组原始数字就完全相同。紧跟着却要写 2。由此得到一条规则，凡是 <b>s X | a X | a X</b> 这样的三组，都要满足 <b>s &lt; a</b>。X 是三处相同的一串计数，也可以为空。'],
 ['第 11 位','H1 · 两种计数','第十一位，填 1 还是填 2？','这一行的 1 和 2 都表示两个 C 之间有几个 A。每添一位，都要检查末尾三组 s X | a X | a X 是否满足 s < a。','换个开头也可以试。只用两种计数时，长度 10 有三条合法记录，长度 11 已经一条也没有了。一般情形还要考虑更多种计数，证明树左边的七项处理这个问题。'],
-['H2 留换','H2 · 两种站都可以连着出现','下一站会留在本站，还是换去另一站？','AA 和 CC 都反复出现。把“留”和“换”展开成原始数字，第一次分岔时写 2 的排在写 3 的前面，称为优先路线。“优先”只表示排序，实际的下一笔由整条纸带唯一决定。','两站都优先留、都优先换，或者一留一换。最后一种按后续走法再分两支。65 趟的筛选只用于两站都优先换、且两类站都最多连着出现两次的情形。图中标出两段不相容的站名，另有引理证明它们对应一对更长的硬块。'],
+['H2 留换','H2 · 两种站都可以连着出现','下一站会留在本站，还是换去另一站？','AA 和 CC 都反复出现。把“留”和“换”展开成原始数字，第一次分岔时写 2 的排在写 3 的前面，称为优先路线。“优先”只表示排序，实际的下一笔由整条纸带唯一决定。','两站都优先留、都优先换，或者一留一换。最后一种按后续走法再分两支。这一页的筛选只用于两站都优先换、且每类站最多连着出现两次的情形。旧版在同一段 65 趟里找两个图样。新版只需要两段各自会反复出现，每次最多看 36 趟。'],
 ['跨线','H2 · 一留一换中的一段计数','一条竖线能穿过几支箭头？','箭头从旧记录指向使用它的决定。从编号 2 开始，每个决定占用一个不晚于自己、且不能共用的来源。拖动竖线，再试着加一层。','每把线往右移一格，就多一个来源，也多一个需要来源的决定，所以始终最多剩两个。图中只画出选中的箭头。三层是为了展示矛盾。下面可以展开看，为什么会推出三层。'],
 ['证明树','R3 · 两种安排','两座车站，十一个证明分支','假设一直写不出 1。证明先处理早期的数字和 2 的间隔，再用圆周递降找到路标的长度上界。选出总长最大的路标对后，按车站能否连着出现分成两种情形。','<b>结论</b>　两类安排都被排除，所以从任何非空的有限整数串出发，规则最终都会写出 1。每写出一个 1，都可以把整张纸带当作新的起点。这样，1 会出现无穷多次。'],
 ["两局相遇","第 59 笔以后","两局相差 58 笔，后来写了什么？","这次遇到 1 也不停笔。用七格和八格两种开局，分别算到第一个 1。把这两个 1 对齐，再和只放一个 1 开始的 Gijswijt 数列比较。","<b>两局的开局里都没有 1。</b> 从规则写下的第一个 1 起，余下的每一项都和 Gijswijt 数列对得上。上面最多对照 220 项，所有项都一致的理由见上面的推导。"]
@@ -501,10 +501,51 @@ const pref=[
  ['都留','A → A　　C → C','两边都把留站排在前面。','比较连续经过同类站的次数。某些排列会给出一对总长度更大的硬块。其余可能还要看每次分岔需要用到哪些旧记录。'],
  ['单换 · 高出口','A → C　　C → C','交换站名后，A 优先换站，C 优先留站。','按分岔后的去向分成两支。这里要把不同的长行程配给不同的短行程，先比较两边的数量，再检查附近的重复能否相容。'],
  ['单换 · 低出口','A → C　　C → C','A 优先换站，C 优先留站。','这条分支有个子情形只剩四种回程。两种需要前后配对，另两种选法各自需要不同的旧记录。下一节把这些关系画成箭头。'],
- ['都换','A → C　　C → A','两边都把换站排在前面。','当同类站都最多连着出现两次，两个相邻的 A 之间就有 0、1 或 2 个 C。从一次夹着两个 C 的回程开始，筛到 65 趟，剩下五种候选。']
+ ['都换','A → C　　C → A','两边都把换站排在前面。','当同类站都最多连着出现两次，两个相邻的 A 之间就有 0、1 或 2 个 C。选一趟中间夹着两个 C 的回程，记作 2。从这里开始筛。']
 ];
+// At each restart only the selected recurrent factor is retained.
+// Consecutive windows can come from different occurrences of that factor.
+function extendFactor(seed){
+ let words=[seed], n=seed.length;
+ while(words.length&&n<36){
+  words=words.flatMap(w=>Array.from('012').filter(x=>canAdd(w,x)).map(x=>w+x));n++
+ }
+ if(words.length>1)throw Error('这一处应至多留下一个候选');
+ return {word:words[0],n}
+}
+function restart36(w){
+ const shifts={'020':2,'02120':2,'010':1,'012':0,'201102':1,'202':1};
+ const seeds=Object.keys(shifts).filter(s=>w.includes(s));
+ if(seeds.length!==1)throw Error('未确定重新起算的片段');
+ const seed=seeds[0], at=w.indexOf(seed), rows=[];
+ let u=seed;
+ for(let t=0;t<=shifts[seed];t++){
+  const {word,n}=extendFactor(u);
+  if(!word)return {seed,at,rows,stop:n};
+  rows.push(word);u=word.slice(1)
+ }
+ const s=spell(w),v=spell(rows.at(-1));
+ for(const [a,b] of [bigPair,bigPair.map(flip)]){
+  if(!rigid(a)||!rigid(b)||!apart(a,b))continue;
+  for(const [l,r] of [[a,b],[b,a]])if(s.includes(l)&&v.includes(r))return {seed,at,rows,s,v,l,r}
+ }
+ throw Error('两次出现之间缺少冲突路标')
+}
+function labelPart(s,i,n,cls){
+ return s.slice(0,i)+'<mark class="'+cls+'">'+s.slice(i,i+n)+'</mark>'+s.slice(i+n)
+}
+function showRestart(w){
+ const {seed,at,rows,stop,s,v,l,r}=restart36(w);
+ const explain=`<div class="trace" style="margin:7px 0">${labelPart(w,at,seed.length,'mint')}</div>
+ <div class="small">取第 ${at+1} 至 ${at+seed.length} 趟的 <b class="teal mono">${seed}</b>。如果上面这段能反复出现，这几趟也能。只保留这几趟，从它的另一次出现开始，按优先顺序查下去。</div>`;
+ const path=rows.map((word,k)=>`<div class="row"><span class="small">${k?'保留末尾 35 趟，再接一趟':'从 '+seed+' 查到 36 趟'}</span><span class="trace">${k?labelPart(word,35,1,'peach'):labelPart(word,0,seed.length,'mint')}</span></div>`).join('');
+ if(stop)return explain+path+`<div class="note red" style="margin-top:8px"><b>接不下去了。</b> ${rows.length?'只取最后 35 趟再查，下一趟填 0、1、2 都不行。':'从 '+seed+' 出发，到第 '+stop+' 趟就没有合格的延续了。'}所以这段记录无法反复出现。</div>`;
+ return explain+path+`<div class="small" style="margin:7px 0">把最初和最后的两段记录展开成站名。两行可以来自不同位置。</div>
+ <div id="mask"><div>${labelPart(s,s.indexOf(l),l.length,'mint')}</div><div>${labelPart(v,v.indexOf(r),r.length,'peach')}</div></div>
+ <p class="small"><b class="teal">上面 ${l.length} 个路标</b>和<b class="orange">下面 ${r.length} 个路标</b>共有 ${l.length+r.length-1} 种重叠方式，每一种都至少有一处站名对不上。两段如果都反复出现，就能找到总长度更大的两个硬块。</p>`
+}
 function choice(o){
- let mode=o.mode??3,leaf=o.leaf??2;
+ let mode=o.mode??3,span=film?65:36,leaf=o.leaf??(film?2:0);
  function draw(){
   let [name,line,head,info]=pref[mode];
   scene(`<div id="frame" class="lines"><div class="row spread"><div id="cases" class="noFilm">${getButtons(pref.map((v,i)=>[i,v[0]]),'case',mode)}</div><b class="teal mono">${line}</b></div>
@@ -514,10 +555,16 @@ function choice(o){
    html('casevis',`<div class="stripe" style="margin-top:14px">${['A','C'].map((z,i)=>`<div class="station">${tile(z,i?'peach':'mint')} → ${tile((i===0&&mode!==0)||i===1?'C':'A',(i===0&&mode!==0)||i===1?'peach':'mint')}</div>`).join('')}</div><div class="center small" style="margin-top:10px">箭头表示按原始数字排序靠前的路线，两种走法都要考虑。</div>`);
    return
   }
+  const toggle=`<div class="row noFilm" style="margin-bottom:8px">${getButtons([[36,'分段查 · 36 趟'],[65,'原版 · 65 趟']],'span',span)}</div>`;
+  if(span===36){
+   html('casevis',toggle+`<div class="row spread"><b>第一轮候选 ${leaf+1} / 8</b><div class="row noFilm">${getButtons(front[36].map((v,j)=>[j,j+1]),'leaf',leaf)}</div></div>`+showRestart(front[36][leaf]));
+  }else{
   const w=front[65][leaf],{s,a,b,i,j}=marks(w);
-  html('casevis',`<div class="row spread"><div class="row"><b>候选 ${leaf+1} / ${front[65].length}</b><div class="tests noFilm">${getButtons(front[65].map((v,j)=>[j,j+1]),'leaf',leaf)}</div></div><div class="small">长度 1 至 64 共 ${front.slice(1,65).reduce((s,v)=>s+v.length,0)} 条前缀</div></div>
+  html('casevis',toggle+`<div class="row spread"><div class="row"><b>候选 ${leaf+1} / ${front[65].length}</b><div class="tests noFilm">${getButtons(front[65].map((v,j)=>[j,j+1]),'leaf',leaf)}</div></div><div class="small">长度 1 至 64 共 ${front.slice(1,65).reduce((s,v)=>s+v.length,0)} 条前缀</div></div>
   <div class="trace" style="margin:6px 0">${w}</div><div id="mask">${Array.from(s,(c,k)=>k>=i&&k<i+a.length?'<mark class="mint">'+c+'</mark>':k>=j&&k<j+b.length?'<mark class="peach">'+c+'</mark>':c).join('')}</div>
   <p class="small" style="margin-top:7px">展开为 ${s.length} 个路标。<b class="teal">第一段 ${a.length} 个</b>，<b class="orange">第二段 ${b.length} 个</b>。两段有 ${a.length+b.length-1} 种重叠方式，逐一比较，都有站名对不上。</p>`);
+  }
+  bind('span',v=>{span=+v;leaf=0;draw()});
   bind('leaf',v=>{leaf=+v;draw()});
  }
  draw()
@@ -566,13 +613,13 @@ const leaves=[
  ['2.1','两边都留','如果两站都优先留在本站，比较同类站连续出现的次数及分岔所需的旧记录，就能排除这一安排。'],
  ['2.2','单换高出口','一个站优先换，另一个优先留。先给长、短行程配对，比较数量，再检查局部重复是否相容。'],
  ['2.3','单换低出口','同样只有一站优先换。再分两种后续走法，其中一种只剩四类回程，用到第 10 节的跨线计数。'],
- ['2.4','两边都换','比较两类车站各自最多能连着出现几次。两个上限都是 2 时，使用第 9 节的五个候选。']
+ ['2.4','两边都换','比较两类车站各自最多能连着出现几次。两个上限都是 2 时，可以在第 9 节对照两种筛法。']
 ];
 function tree(o){
  let cur=o.cur??5;
  scene(`<div id="frame" class="lines"><div id="steps"><div class="branch"><h2>H1　有一种站不再连着出现</h2><p>相邻的两个 C 之间有 A。共 7 项。</p><div id="leftB" class="chips"></div></div><div class="branch b"><h2>H2　两种站都能连着出现</h2><p>AA 和 CC 都反复出现。共 4 项。</p><div id="rightB" class="chips"></div></div></div><div id="proof" class="note"></div><div class="small">${credits}　点选上面的分支，可以查看对应的论证。</div></div>
  <details><summary>H1 里的 z、m、v 各指什么？</summary><p>把回程展开成原始数字，按字典序排列。排在最前的那条路线，计数记为 z。所有反复出现的计数中最大的记为 m。</p><p>排除 z = m 后，从以 m z 开头、可以反复出现的延续中，选原始数字排在最前的一个。证明利用分岔处的重复关系，推出这个特定的延续会接到 v &gt; z。单凭第 8 节的规则推不出这一点。</p></details>
- <details><summary>核验范围和来源</summary><p>这里画的是原 R3 证明树。本仓库的独立版使用 Lean 4.37.1，沿用较早的外层归约。五项定理只依赖 propext、Classical.choice、Quot.sound。这里运行的数值实验用于演示，不会在浏览器里启动 Lean。</p><p>卷曲数猜想原文见 <a href="https://arxiv.org/abs/0912.2382" target="_blank" rel="noopener">Chaffin 与 Sloane</a>，项目与公开记录见 <a href="https://lefttosolve.com/p/Arxiv.0912.2382.curling_number_conjecture" target="_blank" rel="noopener">Left to Solve 题目页</a>。数字材料、有限候选与证明思路改编自 @Qwert-ly 的 CURLING_READER 和 R3 归约版。</p></details>`);
+ <details><summary>核验范围和来源</summary><p>这里画的是原 R3 证明树。本地短版使用 Lean 4.37.1，保留完整起点，直接准备一对路标。五项定理只依赖 propext、Classical.choice、Quot.sound。这里运行的数值实验用于演示，不会在浏览器里启动 Lean。</p><p>卷曲数猜想原文见 <a href="https://arxiv.org/abs/0912.2382" target="_blank" rel="noopener">Chaffin 与 Sloane</a>，项目与公开记录见 <a href="https://lefttosolve.com/p/Arxiv.0912.2382.curling_number_conjecture" target="_blank" rel="noopener">Left to Solve 题目页</a>。数字材料、有限候选与证明思路改编自 @Qwert-ly 的 CURLING_READER 和 R3 归约版。</p></details>`);
 
  function draw(){
   for(const [id,base,last] of [['leftB',0,7],['rightB',7,11]])html(id,getButtons(leaves.slice(base,last).map(([k,s],i)=>[i+base,s]),'item',cur));

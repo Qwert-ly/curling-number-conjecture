@@ -97,7 +97,7 @@ transported to the original cut. When $3q\le 2p$, the shorter cube lies
 entirely in the first two copies and simply translates right by $p$.
 For a longer overlap, keep each comparison that already lies to the
 left of the earlier cut. For the others, subtract $p$ from **both**
-positions, compare them there, then move both back. The proof of [`descent`](../Curling/Orbit.lean#L320) handles the endpoints. Minimality of $p$
+positions, compare them there, then move both back. The proof of [`descent`](../Curling/Orbit.lean#L182) handles the endpoints. Minimality of $p$
 then gives the inequality.
 
 Now step backwards until $p_j>j$. The three copies fit into $L+j$
@@ -107,7 +107,7 @@ At a sufficiently late occurrence of $d$, the previous cut $d$ steps
 back must also have least period $d$. The inequality gives the lower bound
 and all larger periods have disappeared. Each step back adds one more
 copy to the same periodic ending. Start late enough and we get more than
-$M$ copies, a contradiction. This proves [`two`](../Curling/Orbit.lean#L367).
+$M$ copies, a contradiction. This proves [`two`](../Curling/Orbit.lean#L229).
 
 There is also a uniform bound on the gaps between late 2s. Just after
 a 2 is appended there must be a square. Its midpoint has a 2 immediately
@@ -115,7 +115,7 @@ to its left. The whole gap of non-2s immediately before the final 2 fits
 in the last half, so it occurs one period earlier too. Repeating the
 argument pushes a putative very long gap back into a fixed finite
 initial segment. The same argument works for each recurrent letter
-([`gap`](../Curling/Orbit.lean#L424)).
+([`gap`](../Curling/Orbit.lean#L286)).
 
 The curling number can rise by at most one in a move. Removing the last
 entry from $r$ copies leaves $r-1$ full copies of a cyclic rotation at
@@ -249,12 +249,32 @@ of the two kinds disjoint. Call them **markers**. If values at least 4
 keep returning, the argument produces `32` and `42`. In the binary case a
 separate analysis of short patterns supplies a pair. See
 [`Actual.wide_pair`](../Curling/Protocol.lean#L242) and [`Actual.binary_start`](../Curling/Protocol.lean#L341).
-If the outputs are eventually binary, [`binary_restart`](../Curling/Restart.lean#L104) justifies
-restarting with a binary seed. The underlying observation is simple.
-In $P\,c\,T$, if $c$ is absent from $T$ and $|T|\ge |P|+1$, the last
-copy of any repeated ending lies inside $T$. No earlier copy can contain
-$c$ either. Cutting through the last exceptional letter therefore leaves
-the answer unchanged, and this remains true as the binary tail grows.
+
+### Which entries need to be binary?
+
+The tempting way to use the binary case is to erase an old prefix through
+the last exceptional letter. There is a simpler choice. Keep every entry.
+After the last output greater than $M$, choose a stage $z$ at which the
+rule outputs 2. Take as our new seed the entire word $T=S_{z+1}$.
+At stage $i$ from $T$ we see exactly $S_{z+1+i}$. In particular the new
+orbit has the same witnesses, even ones reaching back into the old seed.
+
+There are two different bounds in play. Some global upper bound on
+outputs suffices to prove that 2 keeps returning. The recurrent maximum
+$M$ controls which letters must appear in every sufficiently long window.
+They need not agree. The generalized [window lemma](../Curling/Orbit.lean#L338)
+uses the first bound to find a 2, then a later $M$. Since an output
+can rise by at most one, every intermediate value appears between them.
+The gap lemma makes the window uniform.
+
+In particular there is a recent generated 2 before every new decision,
+starting with the 2 at stage $z$. A power forcing 4 or more cannot
+cross this 2. The [short-witness argument](../Curling/Orbit.lean#L390)
+therefore controls the high outputs without imposing any condition on
+the letters of $T$. Also $M\ge3$, since three consecutive 2s force at
+least 3. This gives [one preparation for every seed](../Curling/Orbit.lean#L535).
+Only the [choice of the first marker pair](../Curling/Termination.lean#L34)
+distinguishes $M=3$ from $M\ge4$.
 
 There is one more issue with early exceptions. The proof moves the
 origin past the exceptional occurrences of words of length at most $2K$.
@@ -383,7 +403,7 @@ seen on a hypothetical orbit. A given seed still determines every move.
 | Stay | Stay | Comparing the repeated visits forces at least one switch ([`one_switch`](../Curling/Switch.lean#L86)). |
 | Switch | Stay | The one-switch argument splits into upper and low exits ([`Both.oneSwitch`](../Curling/Cycles.lean#L55)). |
 | Stay | Switch | Exchange $A$ and $C$ in the preceding argument. |
-| Switch | Switch | Compare the maximum run lengths in the two directions ([`noSwitchPair`](../Curling/Certificates.lean#L2112)). |
+| Switch | Switch | Compare the maximum run lengths in the two directions ([`noSwitchPair`](../Curling/Certificates.lean#L1943)). |
 
 There are four leaves in the H2 submission. Symmetry identifies the two
 mixed rows of this table, then the upper and low exits receive separate
@@ -393,28 +413,62 @@ proofs. Two quite different arguments illustrate the work inside these cases.
 
 Focus on the subcase in which both maximum run lengths are two.
 Encode a return from $A$ to $A$ by how many $C$ markers intervene.
-The alphabet is now $0,1,2$. Restrictions from the original word
-eliminate most possible strings. The finite check starts at a prescribed
-configuration and extends only the surviving prefixes. At length 65
-the proof gives an inclusion in a list of five candidates
-([`Passes.five`](../Curling/Certificates.lean#L1451) and [`front65`](../Curling/Certificates.lean#L1312)).
+For instance, `2 1 0` spells `A C C A C A A`. Zero means that two visits to
+$A$ are consecutive. The two run bounds keep this alphabet to $0,1,2$.
 
-The inclusion is the important direction. Every real continuation in this
-case must occur in the list. We need no assertion that any entry is
-realizable. To see how a candidate is rejected, take its counts back
-to the marker sequence. For instance, counts `2,1,0` spell `A C C A C A A`.
-A count of zero puts two visits to $A$ next to each other.
+**Why we can start again.** Suppose a finite word of counts occurs arbitrarily
+late. It has at least one next count that also occurs arbitrarily late
+after it. Among those continuations, choose one of least price in the
+ordering already proved for the return words. Repeat until the word has
+36 counts. The [extension lemma](../Curling/Certificates.lean#L1833)
+checks the price condition only on the newly chosen counts. It would be
+incorrect to require a previously observed seed to have made those choices.
 
-For the [first survivor](../Curling/Certificates.lean#L1680), Lean finds
-two particular patterns in this spelling. Each passes a finite test
-for rigidity. Trying to overlap them in either order always produces
-a place where one requires $A$ and the other requires $C$.
-The [transfer argument](../Curling/Certificates.lean#L1632) shows why
-this is impossible. Such disjoint rigid patterns in a recurrent
-spelling would supply competing markers with greater total length.
-[All five cases](../Curling/Certificates.lean#L2051) end this way.
-The number 65 counts **returns in this subcase**. It is unrelated to
-the number of moves before a seed first produces 1.
+Every factor of the resulting word also occurs arbitrarily late. Choose
+one such factor and repeat the argument. We lose the old context when
+we do this. In particular, two successive windows need not be parts of
+one longer observed stretch. That is enough because the
+[overlap theorem](../Curling/Certificates.lean#L1457) concerns two
+**recurrent** rigid words. It never asks them to occur side by side.
+
+**Eight possibilities.** A count of 2 recurs. Starting there, the
+[kernel check](../Curling/Certificates.lean#L1309) proves that every word
+selected by the procedure belongs to [this list](../Curling/Certificates.lean#L1299).
+The table gives the next seed, in list order. A shift keeps just the last
+35 counts and applies the extension lemma again.
+
+| Initial candidate | Recurrent factor | Shifts after growing the factor to 36 | Reason for rejection |
+| --- | --- | ---: | --- |
+| 1, 2 | `020`, `02120` | 2 | Two incompatible rigid words |
+| 3, 4 | `010` | 1 | The last 35 counts have no legal continuation |
+| 5, 7 | `012` | 0 | No continuation reaches 36 |
+| 6, 8 | `201102`, `202` | 1 | Two incompatible rigid words |
+
+For example, in candidate 1 the first rigid word has 30 marker letters.
+It starts one letter into the spelling of 15 counts beginning at
+zero-based position 12. Restart at `020`, at position 23. Extend it and
+shift twice. The last window supplies a rigid word of 35 letters, starting
+one letter into the spelling of 17 counts at position 19. Each possible
+overlap in either order forces some position to be both $A$ and $C$.
+This would give a pair of markers with larger total length than the
+maximal pair. [The Lean proof](../Curling/Certificates.lean#L1858)
+checks both coordinates and all eight exclusions.
+
+**What the bound measures.** The original calculation used one window of
+65 returns. At 64 two candidates still pass its overlap test. The revised
+argument uses several windows, each of length at most 36. This measures
+the longest history needed in this branch. It gives no bound on the number
+of moves until a 1 appears or on the total number of checks.
+
+A useful test case is the periodic repetition of `212120110110`.
+Up through length 35, every phase satisfies the order test, every
+shorter factor admits a legal next count on the cycle, and the ten rigid
+words found across the windows are mutually compatible. At 36 each phase
+contains a cube. A [separate Lean check](../scripts/Window35.lean) and
+an [independent Python check](../scripts/check_return_windows.py)
+reproduce these observations. This is a limitation of those local tests.
+The periodic word is an artificial sequence of counts, with no claim
+that an actual orbit realizes it.
 
 ### When only one direction prefers switching
 
@@ -503,7 +557,7 @@ ways of obtaining a starting pair, and returns to the original integer list.
 **Arbitrarily late ones.** Restart at the word present after $N$ moves.
 The theorem supplies a stage $j$ for that word. Determinism gives a 1
 at stage $N+j$ of the original orbit. This works even when the seed
-already contains 1. See [`curling_number_one_often`](../Curling/Termination.lean#L46).
+already contains 1. See [`curling_number_one_often`](../Curling/Termination.lean#L50).
 
 **A uniform bound for each seed length.** Fix $n>0$. There are infinitely
 many integer seeds, and replacing their entries by arbitrary new names

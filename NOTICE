@@ -10,7 +10,7 @@ Revision 9097e2f90e66d2f6244209cb1c07f7120d17ec53, Apache-2.0.
 This version changes imports, visibility, project-specific attributes and
 some proofs for Lean 4.37.1. The conjecture is proved in Curling/Termination.lean.
 
-The cropping lemma in Curling/Restart.lean builds on @para1lel's contribution
+The earlier standalone proof used a cropping lemma based on @para1lel's contribution
 to lefttosolve2/open-math-agents, pull request 222059, Apache-2.0.
 The historical R3 proof tree and its relationship to this port are recorded
 in docs/R3_MAP.md.

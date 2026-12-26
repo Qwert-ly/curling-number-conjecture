@@ -7,7 +7,7 @@ public import Curling.Certificates
 /-!
 # Closing the two cases and returning to lists
 
-Combine the station arguments, feed them into the two entry cases and conclude the original assertion. Restarting the same recurrence yields arbitrarily late occurrences of one.
+Apply the same preparation to every integer seed. The two entry cases differ only in how the first pair of markers is obtained. Restarting the recurrence yields arbitrarily late occurrences of one.
 
 Proof credit: @Qwert-ly.
 -/
@@ -30,17 +30,21 @@ theorem Actual.impossible {w : Line} {B M : ℤ} (v : Actual w B M)
       (∀ A C, LatePair z A C → LivePair z A C) → ∃ A C, LivePair z A C) : False :=
   v.protocol start (fun _ _ _ _ _ _ => Isolated.no_isolated)
     (fun _ _ _ _ _ _ => Alternating.no_two_repeating)
-theorem binary_termination : OMA.R_Arxiv_0912_2382_curling_number_conjecture_R2.H1 :=
-  finish_binary fun _ _ v => v.impossible (fun _ _ _ => Actual.binary_start)
-theorem upper_termination : OMA.R_Arxiv_0912_2382_curling_number_conjecture_R2.H2 :=
-  finish_upper fun _ _ _ big v => v.impossible (fun _ _ _ g _ _ _ => g.wide_pair big)
+/-- The recurrent maximum selects the initial pair. No restriction on the seed is needed. -/
+theorem Actual.contradiction {w : Line} {B M : ℤ} (v : Actual w B M) : False := by
+  rcases v.top.eq_or_lt with h|h
+  · subst M
+    exact v.impossible (fun _ _ _ => Actual.binary_start)
+  exact v.impossible (fun _ _ _ g _ _ _ => g.wide_pair (by omega))
 end OMA.CurlingProof
 
 namespace Arxiv.«0912.2382»
 
 /-- Every nonempty starting word of integers reaches curling number one. -/
 theorem curling_number_conjecture (S₀ : List ℤ) (h : S₀ ≠ []) : ∃ m, k (S S₀ m) = 1 := by
-  exact OMA.R_Arxiv_0912_2382_curling_number_conjecture_R2.main OMA.CurlingProof.binary_termination OMA.CurlingProof.upper_termination S₀ h
+  by_contra! never
+  obtain ⟨_,_,tail⟩ := OMA.CurlingProof.Orbit.prepare S₀ h never
+  exact tail.actual.contradiction
 
 /-- In fact a curling number of one occurs arbitrarily late on every orbit. -/
 theorem curling_number_one_often (S₀ : List ℤ) (h : S₀ ≠ []) (N : ℕ) :

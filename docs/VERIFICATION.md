@@ -2,7 +2,31 @@
 
 [Statement audit](STATEMENT.md) · [Proof guide](PROOF_OVERVIEW.md) · [Project metadata](../formalization.yaml)
 
-## Linux verification on GitHub Actions
+## Local revision with 36-return windows
+
+The 36-return proof is a local revision of [the public baseline](https://github.com/Qwert-ly/curling-number-conjecture/tree/abc72ff1627b3b726e5c64650cf8eeeaf1e658a9).
+It has its own checkout and build products. The Linux results below
+belong to the published baseline. No Linux CI run or Palomar submission
+has been made for this revision.
+
+The local Windows build of `Solution` passed on 26 December 2026 with
+the original theorem, all five exports and the same three standard axioms.
+`leanchecker --fresh --verbose Solution` completed successfully. The local
+unsandboxed Comparator run accepted all five targets with Lean, con-ron
+and NanoDa. The con-ron report counted 20,434 declarations. The original
+challenge, exported statements, toolchain, manifest and Comparator
+configuration are unchanged.
+
+The [window calculation](../Curling/Certificates.lean#L1858) belongs to
+the Lean proof. Run `python scripts/check_return_windows.py` to reproduce
+the eight exclusions independently and compare the periodic 35-return
+example with the original 64- and 65-return tests. This extra script is
+outside the proof's trust boundary. Run
+`lake env lean scripts/Window35.lean` to check the periodic example
+against the same Lean definitions as the certificate. That file imports
+the certificate and is separate from the solution.
+
+## Published baseline on GitHub Actions
 
 Open the [workflow runs on main](https://github.com/Qwert-ly/curling-number-conjecture/actions/workflows/ci.yml?query=branch%3Amain)
 and select the commit you want to inspect. The [workflow](../.github/workflows/ci.yml)
@@ -17,7 +41,7 @@ theorem names in the job log and the GitHub Actions summary. The earlier
 [initial run](https://github.com/Qwert-ly/curling-number-conjecture/actions/runs/51937516972)
 uses Comparator's plain-text log.
 
-## Local Windows results
+## Windows results for the published baseline
 
 Checked on **26 December 2026** on Windows x86-64. The Lean release is
 [4.37.1](../lean-toolchain). The [manifest](../lake-manifest.json) pins

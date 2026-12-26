@@ -1,6 +1,7 @@
 # The curling number conjecture
 
-[![Linux build and sandboxed proof verification](https://github.com/Qwert-ly/curling-number-conjecture/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/Qwert-ly/curling-number-conjecture/actions/workflows/ci.yml?query=branch%3Amain)
+**Local proof revision.** The [public baseline](https://github.com/Qwert-ly/curling-number-conjecture/tree/abc72ff1627b3b726e5c64650cf8eeeaf1e658a9)
+has a separate Linux verification record. See [checks for this revision](docs/VERIFICATION.md).
 
 [中文导览](README.zh-CN.md) · [Proof guide](docs/PROOF_OVERVIEW.md) · [Statement audit](docs/STATEMENT.md) · [R3 source map](docs/R3_MAP.md) · [Verification](docs/VERIFICATION.md)
 
@@ -39,8 +40,11 @@ returns would have to cross the same cut.
 
 The [R3 map](docs/R3_MAP.md) connects the four reductions and eleven
 leaf proofs in the historical submission to the present modules. This
-standalone development retains the earlier R2 outer argument. Its two
-entry hypotheses have different meanings from the two R3 marker cases.
+revision prepares all seeds in one step. It keeps the initial history and
+uses the largest recurrent output only when choosing the first pair of markers.
+In the double-switch case with both run bounds equal to two, the
+[revised proof](Curling/Certificates.lean#L1858) restarts at recurrent
+factors. The longest window shrinks from 65 returns to 36.
 
 Chinese readers can open the [illustrated article](docs/article.zh-CN.html)
 or the [interactive experiments](docs/index.html) in a local browser.
@@ -79,6 +83,8 @@ python scripts/audit.py
 python scripts/check_statement.py
 python scripts/check_examples.py
 python scripts/check_circle.py
+python scripts/check_return_windows.py
+lake env lean scripts/Window35.lean
 ```
 
 On Linux with bubblewrap, run `python3 scripts/comparator.py` to compare
@@ -93,8 +99,8 @@ statement holes in `Challenge.lean` are isolated from the proofs.
 ## Credit and scope
 
 Qwert-ly directed this AI-assisted formalization. The Formal Conjectures
-authors supplied the starting definitions and statement. The cropping
-argument builds on work by @para1lel. See [production and sources](docs/DISCOVERY.md),
+authors supplied the starting definitions and statement. The earlier version's cropping argument
+built on work by @para1lel. See [production and sources](docs/DISCOVERY.md),
 [formalization.yaml](formalization.yaml) and [CITATION.cff](CITATION.cff).
 The project is distributed under [Apache-2.0](LICENSE).
 

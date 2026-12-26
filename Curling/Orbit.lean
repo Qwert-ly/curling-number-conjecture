@@ -18,148 +18,10 @@ namespace OMA.CurlingProof
 open Arxiv.«0912.2382»
 namespace Orbit
 section Helpers
-theorem crop (P T : List ℤ) (c : ℤ) (hlen : P.length + 1 ≤ T.length)
-    (hc : c ∉ T) : k (P ++ [c] ++ T) = k T := by
-  set L := P ++ [c] ++ T with hL
-  have hT : T ≠ [] := by
-    intro h
-    simp [h] at hlen
-  have htail : T <:+ L := List.suffix_append _ _
-  apply le_antisymm
-  · by_cases htwo : 2 ≤ k L
-    · obtain ⟨X, Y, hY, hrep⟩ := k_attained (htail.ne_nil hT)
-      let R := (List.replicate (k L) Y).flatten
-      have hR : R <:+ L := ⟨X, hrep.symm⟩
-      have htotal : L.length = P.length + 1 + T.length := by
-        rw [hL, List.length_append, List.length_append, List.length_singleton]
-      have hlength := congrArg List.length hrep
-      simp only [List.length_append, List.length_flatten, List.map_replicate,
-        List.sum_replicate_nat] at hlength
-      have hsize : Y.length ≤ T.length := by
-        have hcopies := Nat.mul_le_mul_right Y.length htwo
-        omega
-      have hlast : Y <:+ R := by
-        obtain ⟨r, hr⟩ := Nat.exists_eq_succ_of_ne_zero (show k L ≠ 0 by omega)
-        dsimp [R]
-        rw [hr, List.replicate_succ', List.flatten_append, List.flatten_singleton]
-        exact List.suffix_append _ _
-      have hyT : Y <:+ T := List.suffix_of_suffix_length_le (hlast.trans hR) htail hsize
-      have hRc : c ∉ R := by
-        intro h
-        obtain ⟨Z, hZ, hcZ⟩ := List.mem_flatten.mp h
-        have hZY := (List.mem_replicate.mp hZ).2
-        exact hc (hyT.subset (hZY ▸ hcZ))
-      have hRT : R <:+ T := by
-        apply List.suffix_of_suffix_length_le hR htail
-        by_contra! hlarge
-        have hcut : c :: T <:+ L := by
-          rw [hL, List.append_assoc]
-          exact List.suffix_append P (c :: T)
-        have hcutR : c :: T <:+ R :=
-          List.suffix_of_suffix_length_le hcut hR (by rw [List.length_cons]; omega)
-        exact hRc (hcutR.subset (by simp))
-      obtain ⟨W, hW⟩ := hRT
-      exact le_csSup (bddAbove_exponents T) ⟨W, Y, hY, hW.symm⟩
-    · have hone := one_le_k hT
-      omega
-  · obtain ⟨X, Y, hY, hrep⟩ := k_attained hT
-    have hrepT : (List.replicate (k T) Y).flatten <:+ T := ⟨X, hrep.symm⟩
-    obtain ⟨W, hW⟩ := hrepT.trans htail
-    exact le_csSup (bddAbove_exponents L) ⟨W, Y, hY, hW.symm⟩
 theorem shift (L : List ℤ) (j m : ℕ) : S (S L j) m = S L (j + m) := by
   induction m with
   | zero => simp [S]
   | succ m ih => simp [S, ih]
-theorem split_last_bad (A : ℤ → Prop) [DecidablePred A] (W : List ℤ)
-    (hW : ¬ ∀ x ∈ W, A x) :
-    ∃ P T c, W = P ++ [c] ++ T ∧ (¬ A c) ∧
-      (∀ x ∈ T, A x) := by
-  induction W using List.reverseRecOn with
-  | nil => simp at hW
-  | append_singleton W a ih =>
-    by_cases ha : A a
-    · have hW' : ¬ ∀ x ∈ W, A x := by
-        intro hw
-        apply hW
-        intro x hx
-        rcases List.mem_append.mp hx with hx | hx
-        · exact hw x hx
-        · have hxa := List.mem_singleton.mp hx
-          subst x
-          exact ha
-      obtain ⟨P, T, c, he, hc, ht⟩ := ih hW'
-      refine ⟨P, T ++ [a], c, ?_, hc, ?_⟩
-      · rw [he, List.append_assoc]
-      · intro x hx
-        rcases List.mem_append.mp hx with hx | hx
-        · exact ht x hx
-        · have hxa := List.mem_singleton.mp hx
-          subst x
-          exact ha
-    · exact ⟨W, [], a, by simp, by simpa using ha, by simp⟩
-theorem restart (A : ℤ → Prop) [DecidablePred A] (L : List ℤ) (hL : L ≠ []) (N : ℕ)
-    (hb : ∀ n ≥ N, A (k (S L n) : ℤ)) :
-    ∃ j T, N ≤ j ∧ T ≠ [] ∧ (∀ x ∈ T, A x) ∧
-      ∀ m, k (S T m) = k (S L (j + m)) := by
-  by_cases hgood : ∀ x ∈ S L N, A x
-  · exact ⟨N, S L N, le_rfl, S_ne_nil hL N, hgood,
-      fun m => congrArg k (shift L N m)⟩
-  obtain ⟨P, Q, c, he, hc, hQ⟩ := split_last_bad A (S L N) hgood
-  have grow (n : ℕ) : ∃ T, S L (N + n) = P ++ [c] ++ T ∧ n ≤ T.length ∧
-      (∀ x ∈ T, A x) := by
-    induction n with
-    | zero => exact ⟨Q, he, Nat.zero_le _, hQ⟩
-    | succ n ih =>
-      obtain ⟨T, ht, hn, hT⟩ := ih
-      refine ⟨T ++ [(k (S L (N + n)) : ℤ)], ?_, ?_, ?_⟩
-      · calc
-          S L (N + (n + 1)) = S L (N + n) ++ [Int.ofNat (k (S L (N + n)))] := by
-            rw [show N + (n + 1) = N + n + 1 by omega, Arxiv.«0912.2382».S.eq_def]
-          _ = P ++ [c] ++ (T ++ [Int.ofNat (k (S L (N + n)))]) := by rw [ht, List.append_assoc]
-          _ = P ++ [c] ++ (T ++ [(k (S L (N + n)) : ℤ)]) := by rfl
-      · simpa using Nat.succ_le_succ hn
-      · intro x hx
-        rcases List.mem_append.mp hx with hx | hx
-        · exact hT x hx
-        · have hxa := List.mem_singleton.mp hx
-          subst x
-          exact hb (N + n) (by omega)
-  obtain ⟨T, ht, hlen, hT⟩ := grow (P.length + 1)
-  let j := N + (P.length + 1)
-  have inv (m : ℕ) : S L (j + m) = P ++ [c] ++ S T m ∧
-      (∀ x ∈ S T m, A x) := by
-    induction m with
-    | zero => exact ⟨ht, hT⟩
-    | succ m ih =>
-      have hnot : c ∉ S T m := by
-        intro hm
-        exact hc (ih.2 c hm)
-      have same : k (S L (j + m)) = k (S T m) := by
-        rw [ih.1]
-        exact crop P (S T m) c (by rw [S_length]; omega) hnot
-      constructor
-      · calc
-          S L (j + (m + 1)) = S L (j + m) ++ [Int.ofNat (k (S L (j + m)))] := by
-            rw [show j + (m + 1) = j + m + 1 by omega, Arxiv.«0912.2382».S.eq_def]
-          _ = P ++ [c] ++ (S T m ++ [Int.ofNat (k (S T m))]) := by
-            rw [same, ih.1, List.append_assoc]
-          _ = P ++ [c] ++ S T (m + 1) := by simp [S]
-      · have hg := hb (j + m) (by dsimp [j]; omega)
-        rw [same] at hg
-        intro x hx
-        rcases List.mem_append.mp hx with hx | hx
-        · exact ih.2 x hx
-        · have hxa := List.mem_singleton.mp hx
-          subst x
-          exact hg
-  refine ⟨j, T, by dsimp [j]; omega, ?_, hT, ?_⟩
-  · intro hz
-    simp [hz] at hlen
-  · intro m
-    rw [(inv m).1]
-    exact (crop P (S T m) c (by rw [S_length]; omega) (by
-      intro hm
-      exact hc ((inv m).2 c hm))).symm
 noncomputable def seq (L : List ℤ) (i : ℕ) : ℤ :=
   if h : i < L.length then L[i] else (k (S L (i - L.length)) : ℤ)
 theorem out (L : List ℤ) (n : ℕ) :
@@ -471,7 +333,9 @@ theorem rise (i : ℕ) : val L (i+1) ≤ val L i + 1 := by
   have a : SuffixPow L i (k (S L i)+1) Y.length :=
     ⟨by omega, fun j hj hk => b.2 j (by omega) (by omega)⟩
   exact Nat.not_succ_le_self _ (lower hp (by omega) a)
-theorem windows (hL : L ≠ []) (bounds : ∀ i, 2 ≤ val L i ∧ val L i ≤ M)
+/-- The alphabet bound used to find 2 need not be the recurrent maximum M.
+This distinction lets us keep the entire seed, including transient letters. -/
+theorem windows {B : ℕ} (hL : L ≠ []) (bounds : ∀ i, 2 ≤ val L i ∧ val L i ≤ B)
     (high : Often (val L) M) : Windows L M := by
   classical
   intro n a ha am
@@ -523,7 +387,7 @@ theorem barrier {j : ℕ} (hj : j < n) (ej : k (S L j) = 2)
   have b : SuffixPow L j 3 p := ⟨by omega, fun i hi hu => h.2 i (by omega) (by omega)⟩
   have := lower hp (by decide : 1 ≤ 3) b
   omega
-theorem shortAfter (win : Windows L M) (hm : 4 ≤ M)
+theorem shortAfter (win : Windows L M) (hm : 2 ≤ M)
     (z : ℕ) (ez : k (S L z) = 2) : Short (S L (z+1)) := by
   intro n hn X Y y e
   rw [shift] at hn e ⊢
@@ -578,10 +442,9 @@ end Orbit
 open Arxiv.«0912.2382»
 namespace Orbit
 variable {T L : List ℤ} {M : ℕ} {t p r : ℤ}
-structure Cropped (T : List ℤ) (M : ℕ) : Prop where
+structure Prepared (T : List ℤ) (M : ℕ) : Prop where
   ne : T ≠ []
   top : 3 ≤ M
-  seed : ∀ x ∈ T, 2 ≤ x ∧ x ≤ (M:ℤ)
   bounds : ∀ n, 2 ≤ val T n ∧ val T n ≤ M
   win : Windows T M
   sh : Short T
@@ -614,14 +477,14 @@ lemma as_nat {n : ℕ} (pos : 0 < r) (len : r*p ≤ (T.length+n:ℤ))
   simp only [tape,ite_eq_right (by omega : ¬ (i:ℤ) < 0),
     ite_eq_right (by omega : ¬ (i:ℤ)+p < 0),Int.toNat_natCast] at e
   rwa [show ((i:ℤ)+p).toNat = i+p.toNat by omega] at e
-lemma Cropped.force (_g : Cropped T M) (ht : T.length ≤ t) (pos : 0 < r)
+lemma Prepared.force (_g : Prepared T M) (ht : T.length ≤ t) (pos : 0 < r)
     (fit : r*p ≤ t) (pow : Power (tape T) t r p) : r ≤ tape T t := by
   obtain ⟨n,rfl⟩ := pos_time ht
   have pp := pow.1
   have le := lower (by omega) (by omega) (as_nat pos fit pow)
   rw [tape_out]
   omega
-lemma Cropped.localRule (g : Cropped T M) (ht : T.length ≤ t) :
+lemma Prepared.localRule (g : Prepared T M) (ht : T.length ≤ t) :
     LocalRule (tape T) t T.length M := by
   refine ⟨?_,?_,fun r p hr le pow => g.force ht (by omega) (le.trans ht) pow⟩
   · obtain ⟨n,rfl⟩ := pos_time ht
@@ -636,7 +499,7 @@ lemma Cropped.localRule (g : Cropped T M) (ht : T.length ≤ t) :
     refine ⟨p,(as_int pos w).2,?_⟩
     rw [← Int.natCast_mul]
     omega
-lemma Cropped.history (g : Cropped T M) : History (tape T) T.length M := by
+lemma Prepared.history (g : Prepared T M) : History (tape T) T.length M := by
   have len := List.length_pos_iff.mpr g.ne
   refine ⟨by omega,fun i neg => by simp [tape,neg],fun _ ht => g.localRule ht,
     ?_,fun i p ht fit cu => g.force ht (by omega) fit cu,?_⟩
@@ -649,7 +512,7 @@ lemma Cropped.history (g : Cropped T M) : History (tape T) T.length M := by
     rw [tape_out] at hit
     obtain ⟨p,pos,w⟩ := witness (n:=n) g.ne (by decide : 1 ≤ 3) (by omega)
     exact ⟨p,as_int pos w⟩
-lemma Cropped.window (g : Cropped T M) (late : 2*(T.length:ℤ) ≤ t) :
+lemma Prepared.window (g : Prepared T M) (late : 2*(T.length:ℤ) ≤ t) :
     Window (tape T) t T.length M := by
   intro z lo hi
   obtain ⟨j,l,u,e⟩ := g.win (t-2*T.length).toNat z.toNat (by omega) (by omega)
@@ -657,109 +520,51 @@ lemma Cropped.window (g : Cropped T M) (late : 2*(T.length:ℤ) ≤ t) :
   rw [tape_out,e]
   omega
 end Orbit
-section CroppedOrbits
+section PreparedOrbits
 variable {T : List ℤ} {M : ℕ}
-theorem Orbit.Cropped.actual (g : Orbit.Cropped T M) :
+theorem Orbit.Prepared.actual (g : Orbit.Prepared T M) :
     Actual (Orbit.tape T) T.length M := by
   have top := g.top
   exact ⟨g.history,by omega,fun _ _ _ late hr len pow =>
     g.force late (by omega) len pow,fun _ late => g.window late⟩
-end CroppedOrbits
+end PreparedOrbits
 namespace Orbit
-theorem binary_orbit (L : List ℤ) (hL : L ≠ []) (binary : ∀ x ∈ L, x = 2 ∨ x = 3)
-    (never : ∀ n, k (S L n) ≠ 1) : Cropped L 3 := by
-  have lo (n : ℕ) : 2 ≤ val L n := by
-    have := one_le_k (S_ne_nil hL n)
-    have := never n
-    unfold val
-    omega
-  have bounds (n : ℕ) : 2 ≤ val L n ∧ val L n ≤ 3 := by
-    have e := support hL lo (L.length+n)
-    rw [out] at e
-    have := binary _ e
-    exact ⟨lo n,by unfold val; omega⟩
-  have high : Often (val L) 3 := by
-    intro N
-    by_contra! bad
-    have two (i : ℕ) (l : L.length+N ≤ i) : seq L i = 2 := by
-      have e := bad (i-L.length) (by omega)
-      have b := bounds (i-L.length)
-      unfold val at b e
-      rw [show i = L.length+(i-L.length) by omega,out]
-      omega
-    have triple : SuffixPow L (N+3) 3 1 := by
-      refine ⟨by omega,?_⟩
-      intro i l r
-      rw [two i (by omega),two (i+1) (by omega)]
-    have := lower (by decide) (by decide) triple
-    have a := bad (N+3) (by omega)
-    have b := bounds (N+3)
-    unfold val at a b
-    omega
-  refine ⟨hL,le_rfl,fun x hx => by have := binary x hx; omega,
-    bounds,windows hL bounds high,?_⟩
-  intro n big
-  have := bounds n
-  unfold val at this
-  omega
-end Orbit
-namespace Orbit
-theorem cropWitness (L : List ℤ) (hL : L ≠ []) (never : ∀ i, k (S L i) ≠ 1)
-    (bad : ¬ ∃ N : ℕ, ∀ i ≥ N, k (S L i) ≤ 3) :
-    ∃ M T j, 4 ≤ M ∧ Cropped T M ∧ ∀ i, k (S T i) = k (S L (j+i)) := by
-  classical
+/-- Every escaping orbit has a tail with a recurrent maximum at least 3.
+We restart just after a late 2 and keep *all* the old entries. Only the
+outputs from the new origin onwards have to lie between 2 and M. -/
+theorem prepare (L : List ℤ) (ne : L ≠ []) (never : ∀ i, k (S L i) ≠ 1) :
+    ∃ T M, Prepared T M := by
   have lo (i : ℕ) : 2 ≤ val L i := by
-    have := one_le_k (S_ne_nil hL i)
-    have h := never i
+    have := one_le_k (S_ne_nil ne i)
+    have := never i
     unfold val
     omega
-  obtain ⟨B,hB⟩ := boundSeed hL lo
+  obtain ⟨B,hB⟩ := boundSeed ne lo
+  have allBounds (i : ℕ) := And.intro (lo i) (hB i)
   obtain ⟨M,N,high,tail⟩ := peak (val L) B hB
-  have hm : 4 ≤ M := by
-    by_contra! h
-    apply bad
-    exact ⟨N,fun i hi => (tail i hi).2.trans (by omega)⟩
-  let A := fun x : ℤ => 2 ≤ x ∧ x ≤ (M : ℤ)
-  have good (i : ℕ) (hi : N ≤ i) : A (k (S L i) : ℤ) := by
-    have u := lo i
-    have v := (tail i hi).2
-    unfold val at u v
-    dsimp [A]
-    omega
-  obtain ⟨j,U,hj,hU,alphabet,same⟩ := restart A L hL N good
-  have bounds (i : ℕ) : 2 ≤ val U i ∧ val U i ≤ M := by
+  obtain ⟨z,hz,ez⟩ := two ne allBounds N
+  let T := S L (z+1)
+  have ht : T ≠ [] := S_ne_nil ne _
+  have same (i : ℕ) : k (S T i) = k (S L (z+1+i)) := congrArg k (shift L _ _)
+  have bounds (i : ℕ) : 2 ≤ val T i ∧ val T i ≤ M := by
     unfold val
     rw [same]
-    exact ⟨lo _,(tail _ (by omega : N ≤ j+i)).2⟩
-  have top := transfer same high
-  obtain ⟨z,_,ez⟩ := two hU bounds 0
-  let T := S U (z+1)
-  have ht : T ≠ [] := S_ne_nil hU _
-  have eq (i : ℕ) : k (S T i) = k (S U (z+1+i)) := congrArg k (shift U _ _)
-  have bt (i : ℕ) : 2 ≤ val T i ∧ val T i ≤ M := by
-    unfold val
-    rw [eq]
-    exact bounds _
-  have atT (x : ℤ) (hx : x ∈ T) : A x := by
-    obtain ⟨i,hi,rfl⟩ := List.mem_iff_getElem.mp hx
-    change A ((S U (z+1))[i]'hi)
-    rw [seq_eq_getElem]
-    exact alphabet _ (support hU (fun t => (bounds t).1) i)
-  have win := windows ht bt (transfer eq top)
-  have sh : Short T := shortAfter (windows hU bounds top) hm z ez
-  refine ⟨M,T,j+(z+1),hm,⟨ht,by omega,atT,bt,win,sh⟩,?_⟩
-  intro i
-  rw [eq,same,Nat.add_assoc j (z+1) i]
+    exact ⟨lo _,(tail _ (by omega : N ≤ z+1+i)).2⟩
+  have big : 3 ≤ M := by
+    by_contra! small
+    have twos (i : ℕ) (hi : T.length ≤ i) : seq T i = 2 := by
+      have b := bounds (i-T.length)
+      unfold val at b
+      rw [show i = T.length+(i-T.length) by omega, out]
+      omega
+    have cube : SuffixPow T 3 3 1 := by
+      refine ⟨by omega,fun i a _ => ?_⟩
+      rw [twos i (by omega),twos (i+1) (by omega)]
+    have := lower (by decide) (by decide) cube
+    have b := bounds 3
+    unfold val at b
+    omega
+  exact ⟨T,M,ht,big,bounds,windows ht bounds (transfer same high),
+    shortAfter (windows ne allBounds high) (by omega) z ez⟩
 end Orbit
-theorem finish_binary (ban : ∀ w B, Actual w B 3 → False) :
-    OMA.R_Arxiv_0912_2382_curling_number_conjecture_R2.H1 := by
-  intro L ne binary
-  by_contra! live
-  exact ban _ _ (Orbit.binary_orbit L ne binary live).actual
-theorem finish_upper (ban : ∀ w B M, 4 ≤ M → Actual w B M → False) :
-    OMA.R_Arxiv_0912_2382_curling_number_conjecture_R2.H2 := by
-  intro L ne never
-  by_contra bad
-  obtain ⟨M,T,_,hm,g,_⟩ := Orbit.cropWitness L ne never bad
-  exact ban _ _ _ (by omega) g.actual
 end OMA.CurlingProof

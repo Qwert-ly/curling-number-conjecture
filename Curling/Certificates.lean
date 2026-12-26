@@ -7,7 +7,7 @@ public import Curling.Cycles
 /-!
 # Finite checks for the double-switch branch
 
-Kernel-checked finite certificates handle the remaining run bounds. In the small-cap case, five histories survive the first filter. The final checks contradict maximality.
+Kernel-checked finite certificates handle the remaining run bounds. In the small-cap case, we restart at recurrent factors. Each check uses at most 36 returns.
 
 Proof credit: @Qwert-ly.
 -/
@@ -1271,13 +1271,11 @@ def tree (goal : List ℕ) : ℕ → ℕ → ℕ → Bool
     (!legal t w 0 || tree goal k (t+1) (append w 0)) &&
     (!legal t w 1 || tree goal k (t+1) (append w 1)) &&
     (!legal t w 2 || tree goal k (t+1) (append w 2))
-def batch (t k : ℕ) (s g : List ℕ) : Bool := s.all (tree g k t)
-structure Passes (y : ℕ → ℕ) : Prop where
-  first : y 0 = 2
-  small : ∀ i, i < 65 → y i ≤ 2
-  step : ∀ i, 0 < i → i < 65 → legal i (packed y i) (y i) = true
-variable {s g : List ℕ} {t k : ℕ} {y : ℕ → ℕ}
-lemma advance (p : Passes y) (lo : 0 < t) (hi : t+k ≤ 65)
+structure Passes (a : ℕ) (y : ℕ → ℕ) : Prop where
+  small : ∀ i, i < 36 → y i ≤ 2
+  step : ∀ i, a ≤ i → i < 36 → legal i (packed y i) (y i) = true
+variable {g : List ℕ} {t k : ℕ} {y : ℕ → ℕ}
+lemma advance {a : ℕ} (p : Passes a y) (lo : a ≤ t) (hi : t+k ≤ 36)
     (v : tree g k t (packed y t) = true) : packed y (t+k) ∈ g := by
   induction k generalizing t with
   | zero => simpa [tree] using v
@@ -1296,58 +1294,8 @@ lemma advance (p : Passes y) (lo : 0 < t) (hi : t+k ≤ 65)
       simpa only [e,Bool.not_true,Bool.false_or] using v.1.2
     rw [h] at e ⊢
     simpa only [e,Bool.not_true,Bool.false_or] using v.2
-lemma advanceAll (p : Passes y) (lo : 0 < t) (hi : t+k ≤ 65)
-    (v : batch t k s g = true) (prior : packed y t ∈ s) : packed y (t+k) ∈ g :=
-  advance p lo hi ((List.all_eq_true.mp v) _ prior)
-end OMA.CurlingSmall
 
-namespace OMA.CurlingSmall
-open OMA.F1.WindowDigits
-def front63 : List ℕ :=
-  [212120110110212120110110201101102121201101102121201101102120110,
-   212120110110212120110110212011011021212011011021212011011020110,
-   212120110110212120110110212120110102121201101102121201101102121,
-   212120110110212120110110212120110212120110110212120110110212120,
-   212120110110212120110110212120212120110110212120110110212120110]
-def front65 : List ℕ :=
-  [21212011011021212011011020110110212120110110212120110110212011011,
-   21212011011021212011011021201101102121201101102121201101102011011,
-   21212011011021212011011021212011010212120110110212120110110212120,
-   21212011011021212011011021212011021212011011021212011011021212021,
-   21212011011021212011011021212021212011011021212011011021212011021]
-lemma sweep63 : batch 63 2 front63 front65 = true := by decide +kernel
-end OMA.CurlingSmall
-
-namespace OMA.CurlingSmall
-open OMA.F1.WindowDigits
-def front1 : List ℕ :=
-  [2]
-def front16 : List ℕ :=
-  [2121201101102121]
-def front29 : List ℕ :=
-  [21212011011021212011011020110,
-   21212011011021212011011021011,
-   21212011011021212011011021201,
-   21212011011021212011011021210,
-   21212011011021212011011021212]
-def front32 : List ℕ :=
-  [21212011011021212011011020110110,
-   21212011011021212011011021011011,
-   21212011011021212011011021201101,
-   21212011011021212011011021210110,
-   21212011011021212011011021212010,
-   21212011011021212011011021212011,
-   21212011011021212011011021212012,
-   21212011011021212011011021212021]
-def front34 : List ℕ :=
-  [2121201101102121201101102011011021,
-   2121201101102121201101102120110110,
-   2121201101102121201101102121011011,
-   2121201101102121201101102121201011,
-   2121201101102121201101102121201101,
-   2121201101102121201101102121201102,
-   2121201101102121201101102121201212,
-   2121201101102121201101102121202121]
+/-- All leaves reached from the single count 2. -/
 def front36 : List ℕ :=
   [212120110110212120110110201101102121,
    212120110110212120110110212011011021,
@@ -1357,137 +1305,14 @@ def front36 : List ℕ :=
    212120110110212120110110212120110212,
    212120110110212120110110212120121210,
    212120110110212120110110212120212120]
-def front38 : List ℕ :=
-  [21212011011021212011011020110110212120,
-   21212011011021212011011021201101102121,
-   21212011011021212011011021212010110110,
-   21212011011021212011011021212011010212,
-   21212011011021212011011021212011012121,
-   21212011011021212011011021212011021212,
-   21212011011021212011011021212012121011,
-   21212011011021212011011021212021212011]
-lemma sweep1 : batch 1 15 front1 front16 = true := by decide +kernel
-lemma sweep16 : batch 16 13 front16 front29 = true := by decide +kernel
-lemma sweep29 : batch 29 3 front29 front32 = true := by decide +kernel
-lemma sweep32 : batch 32 2 front32 front34 = true := by decide +kernel
-lemma sweep34 : batch 34 2 front34 front36 = true := by decide +kernel
-lemma sweep36 : batch 36 2 front36 front38 = true := by decide +kernel
-end OMA.CurlingSmall
 
-namespace OMA.CurlingSmall
-open OMA.F1.WindowDigits
-def front40 : List ℕ :=
-  [2121201101102121201101102011011021212011,
-   2121201101102121201101102120110110212120,
-   2121201101102121201101102121201101021212,
-   2121201101102121201101102121201101212101,
-   2121201101102121201101102121201102121201,
-   2121201101102121201101102121201212101101,
-   2121201101102121201101102121202121201101]
-def front42 : List ℕ :=
-  [212120110110212120110110201101102121201101,
-   212120110110212120110110212011011021212011,
-   212120110110212120110110212120110102121201,
-   212120110110212120110110212120110121210110,
-   212120110110212120110110212120110212120110,
-   212120110110212120110110212120212120110110]
-def front44 : List ℕ :=
-  [21212011011021212011011020110110212120110110,
-   21212011011021212011011021201101102121201101,
-   21212011011021212011011021212011010212120110,
-   21212011011021212011011021212011012121011011,
-   21212011011021212011011021212011021212011011,
-   21212011011021212011011021212021212011011021]
-def front47 : List ℕ :=
-  [21212011011021212011011020110110212120110110212,
-   21212011011021212011011021201101102121201101102,
-   21212011011021212011011021212011010212120110110,
-   21212011011021212011011021212011021212011011021,
-   21212011011021212011011021212021212011011021212]
-def front50 : List ℕ :=
-  [21212011011021212011011020110110212120110110212120,
-   21212011011021212011011021201101102121201101102121,
-   21212011011021212011011021212011010212120110110212,
-   21212011011021212011011021212011021212011011021212,
-   21212011011021212011011021212021212011011021212011]
-lemma sweep38 : batch 38 2 front38 front40 = true := by decide +kernel
-lemma sweep40 : batch 40 2 front40 front42 = true := by decide +kernel
-lemma sweep42 : batch 42 2 front42 front44 = true := by decide +kernel
-lemma sweep44 : batch 44 3 front44 front47 = true := by decide +kernel
-lemma sweep47 : batch 47 3 front47 front50 = true := by decide +kernel
-end OMA.CurlingSmall
+lemma covers : tree front36 35 1 2 = true := by decide +kernel
 
-namespace OMA.CurlingSmall
-open OMA.F1.WindowDigits
-def front53 : List ℕ :=
-  [21212011011021212011011020110110212120110110212120110,
-   21212011011021212011011021201101102121201101102121201,
-   21212011011021212011011021212011010212120110110212120,
-   21212011011021212011011021212011021212011011021212011,
-   21212011011021212011011021212021212011011021212011011]
-def front56 : List ℕ :=
-  [21212011011021212011011020110110212120110110212120110110,
-   21212011011021212011011021201101102121201101102121201101,
-   21212011011021212011011021212011010212120110110212120110,
-   21212011011021212011011021212011021212011011021212011011,
-   21212011011021212011011021212021212011011021212011011021]
-def front59 : List ℕ :=
-  [21212011011021212011011020110110212120110110212120110110212,
-   21212011011021212011011021201101102121201101102121201101102,
-   21212011011021212011011021212011010212120110110212120110110,
-   21212011011021212011011021212011021212011011021212011011021,
-   21212011011021212011011021212021212011011021212011011021212]
-def front62 : List ℕ :=
-  [21212011011021212011011020110110212120110110212120110110212011,
-   21212011011021212011011021201101102121201101102121201101102011,
-   21212011011021212011011021212011010212120110110212120110110212,
-   21212011011021212011011021212011021212011011021212011011021212,
-   21212011011021212011011021212021212011011021212011011021212011]
-lemma sweep50 : batch 50 3 front50 front53 = true := by decide +kernel
-lemma sweep53 : batch 53 3 front53 front56 = true := by decide +kernel
-lemma sweep56 : batch 56 3 front56 front59 = true := by decide +kernel
-lemma sweep59 : batch 59 3 front59 front62 = true := by decide +kernel
-lemma sweep62 : batch 62 1 front62 front63 = true := by decide +kernel
-theorem Passes.five {y : ℕ → ℕ} (p : Passes y) : packed y 65 ∈ front65 := by
-  have h1 : packed y 1 ∈ front1 := by
-    have eq : packed y 1 = y 0 := by simp [packed,append]
-    rw [eq,p.first]
-    decide
-  have h16 : packed y 16 ∈ front16 :=
-    advanceAll p (by decide) (by decide) sweep1 h1
-  have h29 : packed y 29 ∈ front29 :=
-    advanceAll p (by decide) (by decide) sweep16 h16
-  have h32 : packed y 32 ∈ front32 :=
-    advanceAll p (by decide) (by decide) sweep29 h29
-  have h34 : packed y 34 ∈ front34 :=
-    advanceAll p (by decide) (by decide) sweep32 h32
-  have h36 : packed y 36 ∈ front36 :=
-    advanceAll p (by decide) (by decide) sweep34 h34
-  have h38 : packed y 38 ∈ front38 :=
-    advanceAll p (by decide) (by decide) sweep36 h36
-  have h40 : packed y 40 ∈ front40 :=
-    advanceAll p (by decide) (by decide) sweep38 h38
-  have h42 : packed y 42 ∈ front42 :=
-    advanceAll p (by decide) (by decide) sweep40 h40
-  have h44 : packed y 44 ∈ front44 :=
-    advanceAll p (by decide) (by decide) sweep42 h42
-  have h47 : packed y 47 ∈ front47 :=
-    advanceAll p (by decide) (by decide) sweep44 h44
-  have h50 : packed y 50 ∈ front50 :=
-    advanceAll p (by decide) (by decide) sweep47 h47
-  have h53 : packed y 53 ∈ front53 :=
-    advanceAll p (by decide) (by decide) sweep50 h50
-  have h56 : packed y 56 ∈ front56 :=
-    advanceAll p (by decide) (by decide) sweep53 h53
-  have h59 : packed y 59 ∈ front59 :=
-    advanceAll p (by decide) (by decide) sweep56 h56
-  have h62 : packed y 62 ∈ front62 :=
-    advanceAll p (by decide) (by decide) sweep59 h59
-  have h63 : packed y 63 ∈ front63 :=
-    advanceAll p (by decide) (by decide) sweep62 h62
-  have h65 : packed y 65 ∈ front65 :=
-    advanceAll p (by decide) (by decide) sweep63 h63
-  exact h65
+lemma packed_eq {x : ℕ → ℕ} (eq : ∀ i, i < t → y i = x i) :
+    packed y t = packed x t := by
+  induction t with
+  | zero => rfl
+  | succ t ih => rw [packed,packed,ih (fun i h => eq i (by omega)),eq t (by omega)]
 end OMA.CurlingSmall
 
 namespace OMA.CurlingProof.Alternating
@@ -1646,77 +1471,26 @@ variable {w : Line} {A C : Marker} {R S : Row}
   {a i j t H J X Y Z k q r : ℕ}
 namespace SmallCaps
 variable {u v b n m d : ℕ}
-def segment (b i j : ℕ) := read b (65-(i+j))
+def segment (b i j : ℕ) := read b (36-(i+j))
 def found (b i a d u n : ℕ) : Prop :=
-  i+a ≤ 65 ∧ d+n < (spelling a (segment b i)).length ∧
+  i+a ≤ 36 ∧ d+n < (spelling a (segment b i)).length ∧
     ∀ j : Fin (n+1), bitAt (spelling a (segment b i)) (d+j.val) = mask u n j.val
 instance (b i a d u n : ℕ) : Decidable (found b i a d u n) := by
   unfold found
   infer_instance
+/-- The length is fixed even when the decimal encoding drops a leading zero. -/
+def Window (D : Seq) (b : ℕ) := Often D (segment b 0) 36
+lemma Window.part {D : Seq} (live : Window D b) (fit : i+a ≤ 36) :
+    Often D (segment b i) a := by
+  exact (Often.shift (i := i) live fit).change (fun j _ => by simp only [segment,zero_add])
 lemma found.live (g : found b i a d u n) (h : Stream w A C R S B M L e)
-    (v : Often (counts w C e) y 65) (p : Passes y) (eq : packed y 65 = b) :
-    F1Rows.Projection.Present w A C (mask u n) n := by
-  refine spelling_present h ?_ g.2.1 g.2.2
-  apply (v.shift g.1).change
-  intro k lt
-  have := g.1
-  unfold segment
-  rw [← eq,read_packed (fun j hi => by have := p.small j hi; omega)
-    (by omega) (by omega),show 65-(65-(i+k)) = i+k by omega]
-lemma shortPair : blockPair 1001101 8 101001101 10 := by decide +kernel
+    (v : Window (counts w C e) b) :
+    F1Rows.Projection.Present w A C (mask u n) n :=
+  spelling_present h (v.part g.1) g.2.1 g.2.2
 lemma longPair : blockPair 1010010100110101101011001101 29
     101001010011010110101100101001101 34 := by decide +kernel
 lemma reversePair : blockPair 110101101011001010010100110010 29
     11010110101100101001010011010110010 34 := by decide +kernel
-end SmallCaps
-end OMA.CurlingProof.Alternating
-
-namespace OMA.CurlingProof.Alternating
-open F1Rows F3Trace OMA.CurlingWords F1Rows.Projection OMA.F1.WindowDigits OMA.CurlingSmall
-variable {w : Line} {A C : Marker} {R S : Row}
-  {B M L α β δ l p s f : ℤ} {e : ℕ → ℤ} {price Q y : Seq}
-  {a i j t H J X Y Z k q r : ℕ}
-namespace SmallCaps
-lemma end1 (h : Stream w A C R S B M L e)
-    (v : Often (counts w C e) y 65) (p : Passes y)
-    (eq : packed y 65 = 21212011011021212011011020110110212120110110212120110110212011011) : False := by
-  have one : found 21212011011021212011011020110110212120110110212120110110212011011
-      12 15 1 110101101011001010010100110010 29 := by decide +kernel
-  have two : found 21212011011021212011011020110110212120110110212120110110212011011
-      44 17 1 11010110101100101001010011010110010 34 := by decide +kernel
-  exact reversePair.ban h (one.live h v p eq) (two.live h v p eq)
-lemma end2 (h : Stream w A C R S B M L e)
-    (v : Often (counts w C e) y 65) (p : Passes y)
-    (eq : packed y 65 = 21212011011021212011011021201101102121201101102121201101102011011) : False := by
-  have one : found 21212011011021212011011021201101102121201101102121201101102011011
-      46 15 1 110101101011001010010100110010 29 := by decide +kernel
-  have two : found 21212011011021212011011021201101102121201101102121201101102011011
-      12 17 1 11010110101100101001010011010110010 34 := by decide +kernel
-  exact reversePair.ban h (one.live h v p eq) (two.live h v p eq)
-lemma end3 (h : Stream w A C R S B M L e)
-    (v : Often (counts w C e) y 65) (p : Passes y)
-    (eq : packed y 65 = 21212011011021212011011021212011010212120110110212120110110212120) : False := by
-  have one : found 21212011011021212011011021212011010212120110110212120110110212120
-      32 5 0 1001101 8 := by decide +kernel
-  have two : found 21212011011021212011011021212011010212120110110212120110110212120
-      8 6 0 101001101 10 := by decide +kernel
-  exact shortPair.ban h (one.live h v p eq) (two.live h v p eq)
-lemma end4 (h : Stream w A C R S B M L e)
-    (v : Often (counts w C e) y 65) (p : Passes y)
-    (eq : packed y 65 = 21212011011021212011011021212011021212011011021212011011021212021) : False := by
-  have one : found 21212011011021212011011021212011021212011011021212011011021212021
-      50 15 0 1010010100110101101011001101 29 := by decide +kernel
-  have two : found 21212011011021212011011021212011021212011011021212011011021212021
-      17 18 0 101001010011010110101100101001101 34 := by decide +kernel
-  exact longPair.ban h (one.live h v p eq) (two.live h v p eq)
-lemma end5 (h : Stream w A C R S B M L e)
-    (v : Often (counts w C e) y 65) (p : Passes y)
-    (eq : packed y 65 = 21212011011021212011011021212021212011011021212011011021212011021) : False := by
-  have one : found 21212011011021212011011021212021212011011021212011011021212011021
-      17 15 0 1010010100110101101011001101 29 := by decide +kernel
-  have two : found 21212011011021212011011021212021212011011021212011011021212011021
-      47 18 0 101001010011010110101100101001101 34 := by decide +kernel
-  exact longPair.ban h (one.live h v p eq) (two.live h v p eq)
 end SmallCaps
 end OMA.CurlingProof.Alternating
 
@@ -1908,13 +1682,13 @@ variable {w : Line} {A C : Marker} {R S : Row}
   {B M L α β δ l p s f : ℤ} {e : ℕ → ℤ} {price Q y : Seq}
   {a i j t H J X Y Z k q r : ℕ}
 namespace SmallCaps
-structure Path (y : Seq) : Prop where
-  begin_ : y 0 = 2
-  small : ∀ i, i < 65 → y i ≤ 2
-  apart : ∀ t, 0 < t → t < 65 → y t = 0 → 0 < y (t-1)
-  step : ∀ t, 0 < t → t < 65 → y t ≠ 1 →
+structure Path (a : ℕ) (y : Seq) : Prop where
+  pos : 0 < a
+  small : ∀ i, i < 36 → y i ≤ 2
+  apart : ∀ t, 0 < t → t < 36 → y t = 0 → 0 < y (t-1)
+  step : ∀ t, a ≤ t → t < 36 → y t ≠ 1 →
     (y t = 0 ∧ FullStep y t) ∨ (y t = 2 ∧ CutStep y t)
-  order : ∀ t q, t ≤ 65 → 0 < q → 3*q ≤ t →
+  order : ∀ t q, t ≤ 36 → 0 < q → 3*q ≤ t →
     (∀ i, t-3*q < i → i+q < t → y i = y (i+q)) → y (t-3*q) < y (t-2*q)
 namespace Setting
 variable (h : Setting w A C R S B M L e price Q)
@@ -1928,8 +1702,8 @@ lemma terminal (pos : 0 < q) (ge : counts w C e (a+q) ≤ counts w C e a)
     · exact eq.symm
     exact path (a+k) (by omega) (by omega)
   exact h.orderBan h.low pos gt (fun i lo hi => h.uniqueLabel (path i lo hi))
-lemma orderAt (live : Often (counts w C e) y 65)
-    (bound : t ≤ 65) (pos : 0 < q) (fit : 3*q ≤ t)
+lemma orderAt (live : Often (counts w C e) y 36)
+    (bound : t ≤ 36) (pos : 0 < q) (fit : 3*q ≤ t)
     (copy : ∀ i, t-3*q < i → i+q < t → y i = y (i+q)) :
     y (t-3*q) < y (t-2*q) := by
   by_contra! bad
@@ -1940,12 +1714,12 @@ lemma orderAt (live : Often (counts w C e) y 65)
   intro i lo hi
   rw [show i = a+(i-a) by omega,Nat.add_assoc,walk _ (by omega),walk _ (by omega)]
   exact copy _ (by omega) (by omega)
-theorem path : ∃ y, Often (counts w C e) y 65 ∧ Path y := by
+theorem path {x : Seq} (start : Often (counts w C e) x k) (pos : 0 < k) (fit : k ≤ 36) :
+    ∃ y, Often (counts w C e) y 36 ∧ (∀ i, i < k → y i = x i) ∧ Path k y := by
   obtain ⟨c,rk⟩ := h.codec.prices h.alphabet h.actual (h.base.trans h.initial)
-  obtain ⟨y,live,old,least⟩ := (singleton (h.realize (n := 2) (by omega)
-    h.twoC.ge)).walk h.alphabet c (k := 65) (by omega)
+  obtain ⟨y,live,old,least⟩ := start.walk h.alphabet c fit
   obtain ⟨a,_,g⟩ := live 0
-  refine ⟨y,live,old 0 (by omega),fun i hi => by rw [← g i hi]; exact h.bound _,?_,?_,
+  refine ⟨y,live,old,pos,fun i hi => by rw [← g i hi]; exact h.bound _,?_,?_,
     fun _ _ high pos fit copy => h.orderAt live high pos fit copy⟩
   · intro t lo hi z
     by_contra! le
@@ -1970,19 +1744,19 @@ variable {w : Line} {A C : Marker} {R S : Row}
   {a i j t H J X Y Z k q r : ℕ}
 namespace SmallCaps
 namespace Path
-variable (h : Path y)
+variable (h : Path a y)
 include h
-lemma digit (stop : t ≤ 65) (lo : 0 < j) (hi : j ≤ t) :
+lemma digit (stop : t ≤ 36) (lo : 0 < j) (hi : j ≤ t) :
     read (packed y t) j = y (t-j) :=
   read_packed (fun i le => by have := h.small i (by omega); omega) lo hi
-lemma echoes (stop : t ≤ 65) (cp : echoAt y t q r) :
+lemma echoes (stop : t ≤ 36) (cp : echoAt y t q r) :
     echo (packed y t) q (min t (3*q-(1+r))-q) = true := by
   rw [echo_iff]
   intro j lo hi
   rw [h.digit stop lo (by omega),h.digit stop (by omega) (by omega)]
   rw [show t-j = t-(j+q)+q by omega]
   exact (cp _ (by omega) (by omega)).symm
-lemma noExcess (stop : t ≤ 65) :
+lemma noExcess (stop : t ≤ 36) :
     (!anyOne (excess (packed y t)) (t/3)) = true := by
   cases hit : anyOne (excess (packed y t)) (t/3)
   · rfl
@@ -1997,7 +1771,7 @@ lemma noExcess (stop : t ≤ 65) :
   rw [h.digit stop (by omega) (by omega),h.digit stop (by omega) (by omega),
     show t-(t-(i+q)) = i+q by omega,show t-(t-(i+q)+q) = i by omega] at obs
   exact obs.symm
-lemma fullOk (stop : t ≤ 65) (v : FullStep y t) :
+lemma fullOk (stop : t ≤ 36) (v : FullStep y t) :
     anyOne (full t (packed y t)) (t/2) = true := by
   obtain ⟨q,pos,fit,cp,wins,src⟩ := v
   refine anyOne_iff.mpr ⟨q,pos,by omega,?_⟩
@@ -2007,7 +1781,7 @@ lemma fullOk (stop : t ≤ 65) (v : FullStep y t) :
   rcases lt_or_ge t (3*q) with lt|ge
   · exact Or.inl lt
   exact Or.inr (by rw [h.digit stop (by omega) ge]; exact src ge)
-lemma cutOk (stop : t ≤ 65) (v : CutStep y t) :
+lemma cutOk (stop : t ≤ 36) (v : CutStep y t) :
     anyOne (cut t (packed y t)) ((t+1)/2) = true := by
   obtain ⟨q,pos,fit,cp,wins,lo,src⟩ := v
   refine anyOne_iff.mpr ⟨q,pos,by omega,?_⟩
@@ -2024,14 +1798,15 @@ lemma cutOk (stop : t ≤ 65) (v : CutStep y t) :
   right
   rw [h.digit stop (by omega) (by omega),show t-(3*q-1) = t+1-3*q by omega]
   exact src gt ge
-theorem passes : Passes y := by
-  refine ⟨h.begin_,h.small,?_⟩
-  intro i lo hi
+theorem passes : Passes a y := by
+  refine ⟨h.small,?_⟩
+  intro i fromStart hi
+  have lo := h.pos.trans_le fromStart
   rw [legal,Bool.and_eq_true]
   refine ⟨?_,h.noExcess (t := i+1) hi⟩
   by_cases one : y i = 1
   · simp [one]
-  rcases h.step i lo hi one with ⟨zero,v⟩|⟨top,v⟩
+  rcases h.step i fromStart hi one with ⟨zero,v⟩|⟨top,v⟩
   · rw [ite_eq_left zero,Bool.and_eq_true,decide_eq_true_eq,h.digit hi.le (by omega) lo]
     exact ⟨h.apart i lo hi zero,h.fullOk hi.le v⟩
   rw [ite_eq_right (by omega),ite_eq_right one]
@@ -2040,7 +1815,7 @@ end Path
 end SmallCaps
 end OMA.CurlingProof.Alternating
 
-/- The five final histories are inconsistent with the two projections -/
+/- A new occurrence of a factor need not have the same surrounding letters. -/
 
 namespace OMA.CurlingProof.Alternating
 open F1Rows F3Trace OMA.CurlingWords F1Rows.Projection OMA.F1.WindowDigits OMA.CurlingSmall
@@ -2048,17 +1823,73 @@ variable {w : Line} {A C : Marker} {R S : Row}
   {B M L α β δ l p s f : ℤ} {e : ℕ → ℤ} {price Q y : Seq}
   {a i j t H J X Y Z k q r : ℕ}
 namespace SmallCaps
+variable {g : List ℕ} {b : ℕ}
+namespace Setting
+variable (h : Setting w A C R S B M L e price Q)
+include h
+
+/-- A recurrent seed can be extended afresh. Only the new digits have to
+pass the cheapest-continuation test. -/
+lemma extendWindow {x : Seq} (start : Often (counts w C e) x k) (pos : 0 < k) (fit : k ≤ 36)
+    (ok : tree g (36-k) k (packed x k) = true) :
+    ∃ b ∈ g, Window (counts w C e) b := by
+  obtain ⟨y,live,old,p⟩ := h.path start pos fit
+  rw [← packed_eq old] at ok
+  have mem := advance p.passes (le_refl k) (by omega) ok
+  rw [show k+(36-k) = 36 by omega] at mem
+  refine ⟨_,mem,live.change ?_⟩
+  intro j lt
+  unfold segment
+  rw [zero_add,read_packed (fun i hi => by have := p.small i hi; omega)
+    (by omega) (by omega),show 36-(36-j) = j by omega]
+
+lemma resume (v : Window (counts w C e) b) (i a r : ℕ)
+    (ok : 0 < a ∧ i+a ≤ 36 ∧ tree [r] (36-a) a (packed (segment b i) a) = true) :
+    Window (counts w C e) r := by
+  obtain ⟨_,mem,live⟩ := h.extendWindow (v.part ok.2.1) ok.1 (by omega) ok.2.2
+  simpa only [List.mem_singleton.mp mem] using live
+
+lemma dead (v : Window (counts w C e) b) (i a : ℕ)
+    (ok : 0 < a ∧ i+a ≤ 36 ∧ tree [] (36-a) a (packed (segment b i) a) = true) : False := by
+  obtain ⟨_,mem,_⟩ := h.extendWindow (v.part ok.2.1) ok.1 (by omega) ok.2.2
+  exact List.not_mem_nil mem
+end Setting
+
 theorem impossible (h : Setting w A C R S B M L e price Q) : False := by
-  obtain ⟨y,live,path⟩ := h.path
-  have p := path.passes
-  have atEnd := p.five
-  simp only [front65,List.mem_cons,List.not_mem_nil,or_false] at atEnd
-  rcases atEnd with a|a|a|a|a
-  · exact end1 h.toStream live p a
-  · exact end2 h.toStream live p a
-  · exact end3 h.toStream live p a
-  · exact end4 h.toStream live p a
-  exact end5 h.toStream live p a
+  obtain ⟨b,mem,v⟩ := h.extendWindow (singleton (h.realize (n := 2) (by omega) h.twoC.ge))
+    (by decide) (by decide) (g := front36) covers
+  -- The two rigid words may come from different visits to the same factor.
+  have exclude {b c u n z m : ℕ} (pair : blockPair u n z m)
+      (l : Window (counts w C e) b) (r : Window (counts w C e) c)
+      (i a d j k f : ℕ) (hit : found b i a d u n ∧ found c j k f z m) : False :=
+    pair.ban h.toStream (hit.1.live h.toStream l) (hit.2.live h.toStream r)
+  simp only [front36,List.mem_cons,List.not_mem_nil,or_false] at mem
+  rcases mem with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  · -- Restart at 020, then twice at the last 35 counts.
+    have x := h.resume v 23 3 20110110212120110110212120110110212 (by decide +kernel)
+    have y := h.resume x 1 35 201101102121201101102121201101102120 (by decide +kernel)
+    have z := h.resume y 1 35 11011021212011011021212011011021201 (by decide +kernel)
+    exact exclude reversePair v z 12 15 1 19 17 1 (by decide +kernel)
+  · -- The factor 02120 reverses the roles of the same two words.
+    have x := h.resume v 23 5 21201101102121201101102121201101102 (by decide +kernel)
+    have y := h.resume x 1 35 212011011021212011011021212011011020 (by decide +kernel)
+    have z := h.resume y 1 35 120110110212120110110212120110110201 (by decide +kernel)
+    exact exclude reversePair z v 21 15 1 12 17 1 (by decide +kernel)
+  · -- 010 has a unique surviving continuation, whose suffix cannot continue.
+    have x := h.resume v 29 3 10212120110110212120110110212120110 (by decide +kernel)
+    exact h.dead x 1 35 (by decide +kernel)
+  · have x := h.resume v 32 3 10212120110110212120110110212120110 (by decide +kernel)
+    exact h.dead x 1 35 (by decide +kernel)
+  · exact h.dead v 32 3 (by decide +kernel) -- 012
+  · -- 201102
+    have x := h.resume v 28 6 201102121201101102121201101102121202 (by decide +kernel)
+    have y := h.resume x 1 35 11021212011011021212011011021212021 (by decide +kernel)
+    exact exclude longPair y v 21 15 0 17 18 0 (by decide +kernel)
+  · exact h.dead v 29 3 (by decide +kernel) -- 012
+  · -- 202
+    have x := h.resume v 28 3 202121201101102121201101102121201102 (by decide +kernel)
+    have y := h.resume x 1 35 21212011011021212011011021212011021 (by decide +kernel)
+    exact exclude longPair v y 17 15 0 18 18 0 (by decide +kernel)
 end SmallCaps
 theorem Both.smallCaps (h : Both w A C R S B M L)
     (sw : Switches w A C) (other : Switches w C A)

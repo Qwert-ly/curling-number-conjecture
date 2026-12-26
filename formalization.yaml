@@ -34,8 +34,8 @@ sources:
     relationship: "adapts"
     note: >-
       The same project presented its marker proof as an R3 reduction tree.
-      The present standalone Mathlib port shares that argument and keeps
-      the earlier R2 outer decomposition. See docs/R3_MAP.md.
+      This version shares that argument and treats arbitrary seeds directly.
+      See docs/R3_MAP.md.
   - title: "On Curling Numbers of Integer Sequences"
     authors: ["Benjamin Chaffin", "J. P. Linderman", "N. J. A. Sloane", "Allan R. Wilks"]
     id: "arXiv:1212.6102"
@@ -52,13 +52,12 @@ related_formalizations:
     note: "The definitions, elementary lemmas and target use this revision. The upstream unproved conjecture is never imported."
   - id: "https://github.com/lefttosolve2/open-math-agents/pull/222059"
     relationship: "builds-on"
-    note: "The cropping argument in Curling.Restart builds on @para1lel's proof."
+    note: "The earlier version used @para1lel's cropping lemma. This version retains the original prefix."
   - id: "https://github.com/lefttosolve2/open-math-agents/tree/a2c16eac643f9bcab9eb4544c8f51408513e2aea"
     relationship: "other"
     note: >-
       Qwert-ly's R3 submission shares the central recurrent-marker argument.
-      Here the standalone Mathlib development uses the earlier R2 outer
-      decomposition. The correspondence and differences are in docs/R3_MAP.md.
+      This development omits the R2 outer decomposition. The correspondence and differences are in docs/R3_MAP.md.
 
 status:
   scope: >-
@@ -139,5 +138,5 @@ alignment:
       note: "Universal upper bound and an explicit attaining word. The upper bound includes nonbinary starts."
 
 acknowledgements: >-
-  The Formal Conjectures authors, @para1lel for the cropping step, the
+  The Formal Conjectures authors, @para1lel for the earlier cropping step, the
   Mathlib and Lean contributors, and the Left to Solve infrastructure.

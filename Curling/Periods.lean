@@ -1,6 +1,6 @@
 module
 
-public import Curling.Restart
+public import Curling.Basic
 
 @[expose] public section
 
