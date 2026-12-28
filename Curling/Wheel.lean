@@ -609,15 +609,14 @@ lemma LeastCu.overlap (cu : LeastCu x t p) (pos : 0 < d) (small : d < 2*p)
   · exact False.elim (cu.forbid pos lt tile (by omega) le_rfl (by omega))
   · exact eq
   · exact False.elim (cu.forbidAbove gt small tile (by omega) le_rfl (by omega))
-lemma Run.complete (run : Run x a K p) (g : Circle x Q B M)
-    (hole : Hole x Q t) (big : B < p) (_lt : p < Q)
-    (lo : a+p ≤ t) (hi : t+p ≤ K) : a+3*p ≤ K := by
+lemma Run.complete_by (run : Run x a K p)
+    (hole : Hole x Q t)
+    (lo : a+p ≤ t) (hi : t+p ≤ K)
+    (diverge : ∃ i r, (i = K-p ∨ i = K) ∧ r < Q ∧ LeastCu x i r ∧ K-p-a < 3*r) : a+3*p ≤ K := by
   have pos := run.pos
   by_contra! bad
-  have tail := run.pat.tail (i:=K-p) (h:=K-p-a) (by omega) (by omega)
-  rw [show K-p+p = K by omega] at tail
-  obtain ⟨i,r,side,_,rq,cu,size⟩ := g.diverge tail (by omega) run.right
-  rcases side with ⟨rfl,_⟩|⟨rfl,_⟩
+  obtain ⟨i,r,side,rq,cu,size⟩ := diverge
+  rcases side with rfl|rfl
   · have far := auditFar hole rq cu.1 (by omega)
     have eq := cu.overlap pos (by omega) run.pat (by omega) (by omega)
     omega
@@ -630,6 +629,15 @@ lemma Run.complete (run : Run x a K p) (g : Circle x Q B M)
     have eq := cu.overlap pos longer run.pat (by omega) le_rfl
     subst r
     exact run.noEarlier (by omega) bad cu.1
+lemma Run.complete (run : Run x a K p) (g : Circle x Q B M)
+    (hole : Hole x Q t) (big : B < p) (_lt : p < Q)
+    (lo : a+p ≤ t) (hi : t+p ≤ K) : a+3*p ≤ K := by
+  have pos := run.pos
+  apply run.complete_by hole lo hi
+  have tail := run.pat.tail (i:=K-p) (h:=K-p-a) (by omega) (by omega)
+  rw [show K-p+p = K by omega] at tail
+  obtain ⟨i,r,side,_,rq,cu,size⟩ := g.diverge tail (by omega) run.right
+  exact ⟨i,r,side.imp And.left And.left,rq,cu,size⟩
 lemma centered_circle (g : Circle x Q B M) (hole : Hole x Q t)
     (big : B < p) (lt : p < Q) (sq : Shift x p (t-p) t) :
     ∃ a K y, Departure x a K p B ∧ Circle y p B M ∧ Same x y a K ∧
@@ -998,64 +1006,15 @@ end OMA.CurlingProof
 
 namespace OMA.CurlingProof
 section Transport
-variable {x y z : Line} {Q B M a K t c p m l r i b k : ℤ}
-def Inherited (x : Line) (Q B M t l m : ℤ) : Prop :=
-  ∃ y R j, m ≤ R ∧ R < Q ∧ 5*R < 2*Q ∧ (∀ P, Cap x Q P → R ≤ P) ∧
-    Circle y R B M ∧ Cubed x y R ∧ Tail x y t j l
-lemma Inherited.weaken (h : Inherited x Q B M t l m) (le : b ≤ m) (sz : k ≤ l) :
-    Inherited x Q B M t k b := by
-  obtain ⟨y,R,j,lo,lt,ratio,cap,g,cu,tail⟩ := h
-  exact ⟨y,R,j,le.trans lo,lt,ratio,cap,g,cu,tail.sub sz⟩
-lemma Inherited.ofTail (h : Inherited x Q B M c l m) (tail : Tail x x t c l) :
-    Inherited x Q B M t l m := by
-  obtain ⟨y,R,j,lo,lt,ratio,cap,g,cu,u⟩ := h
-  exact ⟨y,R,j,lo,lt,ratio,cap,g,cu,tail.trans u⟩
-lemma Departure.send (dep : Departure x a K p B) (g : Circle x Q B M)
-    (lt : p < Q) (good : Circle y p B M) (same : Same x y a K)
-    (lo : a+l ≤ c) (hi : c ≤ K) : Inherited x Q B M c l p :=
-  ⟨y,p,c,le_rfl,lt,dep.ratio g lt,fun _ cap => dep.below cap lt,
-    good,⟨a,same.sub le_rfl dep.length⟩,same.tail lo hi⟩
-lemma Departure.rotate (dep : Departure x a K p B) (pr : MinCyc y p)
-    (same : Same x y a K) (lo : a+l ≤ c) (hi : c ≤ K) (sz : l ≤ p) :
-    ∃ v, a+l ≤ v ∧ v ≤ a+2*p ∧ Tail x x c v l := by
-  let v := a+l+(c-(a+l))%p
-  have nn := Int.emod_nonneg (c-(a+l)) pr.1.ne'
-  have sm := Int.emod_lt_of_pos (c-(a+l)) pr.1
-  have len := dep.length
-  have pos := pr.1
-  have rel : p ∣ c-v := by
-    rw [show c-v = c-(a+l)-(c-(a+l))%p by dsimp [v]; omega]
-    exact Int.dvd_self_sub_emod
-  have vl : a+l ≤ v := by dsimp [v]; omega
-  have vh : v ≤ a+2*p := by dsimp [v]; omega
-  exact ⟨v,vl,vh,(same.tail lo hi).trans
-    ((pr.2.1.matchCut rel l).flip.trans (same.flip.tail vl (by omega)))⟩
-lemma Departure.carry (g : Circle x Q B M) (dep : Departure x a K p B)
-    (big : B < p) (lt : p < Q) (lo : a+l ≤ c) (hi : c ≤ K) (sz : l ≤ p) :
-    Inherited x Q B M c l p := by
-  suffices aux : ∀ n : ℕ, ∀ p a K c, Q-p ≤ n → Departure x a K p B →
-      B < p → p < Q → a+l ≤ c → c ≤ K → l ≤ p → Inherited x Q B M c l p from
-    aux (Q-p).toNat p a K c (by omega) dep big lt lo hi sz
-  intro n
-  induction n with
-  | zero => intro p a K c bound _ _ lt; omega
-  | succ n ih =>
-    intro p a K c bound w bp pq lc ck lp
-    obtain ⟨y,pr,same⟩ := w.root
-    rcases w.lift g bp pq pr same with good|⟨i,r,v⟩
-    · exact w.send g pq good same lc ck
-    obtain ⟨j,jl,jh,tail⟩ := w.rotate pr same lc ck lp
-    have gt := v.gt
-    have st := v.lo
-    have ed := v.hi
-    obtain ⟨a',K',le,ge,dep'⟩ := g.enclose v.cube.1 (by omega) v.lt
-    have h := ih r a' K' j (by omega) dep' (by omega) v.lt (by omega) (by omega) (by omega)
-    exact (h.weaken gt.le le_rfl).ofTail tail
-lemma CuAt.carry (cu : CuAt x i p) (g : Circle x Q B M)
-    (bp : B < p) (pq : p < Q) (lo : i-3*p+l ≤ c) (hi : c ≤ i) (sz : l ≤ p) :
-    Inherited x Q B M c l p := by
-  obtain ⟨a,K,u,v,dep⟩ := g.enclose cu bp.le pq
-  exact dep.carry g bp pq (by omega) (by omega) sz
+variable {x y : Line} {Q B M a K P l r i : ℤ}
+theorem Cap.visible (c : Cap x Q P) (g : Circle x Q B M) (big : B ≤ 2*P)
+    (free : HoleFree x Q) (u : LeastCu x K P) (late : K ≤ i) :
+    ∃ q, Short x i q ∧ q < 2*P ∧ K-3*P ≤ i-2*q := by
+  obtain ⟨r,lt,hit⟩ := free i
+  obtain ⟨q,le,sq⟩ := leastSquare hit
+  have len := c.short g big (le.trans_lt lt) sq
+  exact ⟨q,sq,len,u.contains late len sq.1⟩
+
 lemma Cubed.realize (cu : Cubed x y r) (pr : MinCyc y r) (sz : l ≤ 2*r) (i : ℤ) :
     ∃ j, Tail y x i j l := by
   obtain ⟨a,same⟩ := cu

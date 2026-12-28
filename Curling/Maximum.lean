@@ -223,7 +223,9 @@ theorem exhaustSecond (d : FinalPair w C e B M z m) (lt : z < m)
     obtain ⟨_,_,_,_,_,x,l,eq⟩ := u
     obtain ⟨_,_,_,_,_,y,r,hit⟩ := v
     exact h.partUnique x y l r (eq.trans hit.symm)
-  obtain ⟨N,all⟩ := OMA.CurlingFlow.saturation pay (WithSecond w C e B z) need back unique
+  have sources : OMA.F1.EventWidth.Sources pay (WithSecond w C e B z) K :=
+    ⟨need,back,unique⟩
+  obtain ⟨N,all⟩ := sources.saturation
   refine ⟨N,?_⟩
   intro n i late edge
   obtain ⟨_,_,_,g⟩ := all n late (Or.inr ⟨i,edge⟩)

@@ -1646,34 +1646,17 @@ structure Ledger (w : Line) (e t src : ℕ → ℤ) (x : ℕ → α) (kind : ℕ
     t a-e a = t b-e b ∧ ∃ d, 0 < d ∧ w (t a-d) = 2 ∧ Tail w w (t a) (t b) d
 theorem Ledger.impossible [Fintype α] (h : Ledger w e t src x kind pay B n)
     (v : Actual w B M) : False := by
-  classical
-  have one (a : ℕ) (lower : n ≤ a) (hit : pay a) :
-      ∃ i, kind a = kind i ∧ Receipt w e t src pay B a i := by
-    exact h.issue _ lower hit
-  choose! f bill using one
-  apply OMA.F1.EventWidth.paid (f := f) (h.spell.no_cube v h.step h.start h.low n) pay
-  · intro a ha pa
-    have u := (bill a ha pa).2
-    exact ⟨u.prior,u.occupied⟩
-  · intro a ha b hb pa pb eq
-    obtain ⟨left,u⟩ := bill a ha pa
-    obtain ⟨right,z⟩ := bill b hb pb
-    rw [eq] at left u
+  let link (a i : ℕ) := kind a = kind i ∧ Receipt w e t src pay B a i
+  have links : Sources pay link n := by
+    refine ⟨h.issue,fun _ _ _ _ u => ⟨u.2.prior,u.2.occupied⟩,?_⟩
+    rintro a b i ha hb pa pb ⟨left,u⟩ ⟨right,z⟩
     obtain ⟨len,d,lo,low,same⟩ := h.same a b ha hb pa pb (left.trans right.symm)
     obtain ⟨p,r,late,start⟩ := u.exit
     obtain ⟨q,g,_,other⟩ := z.exit
     have := r.same_tail g v late (start.trans other.symm) lo low same
     exact h.step.injective (by omega)
-  intro d
-  refine ⟨d+1,?_⟩
-  intro a b ha hb sa sb past
-  by_contra ne
-  have prev : x (a-1) = x (b-1) := past 0 (by omega)
-  rcases h.differs a b (by omega) (by omega) prev ne with ⟨pa,l⟩|⟨pb,l⟩
-  · exact (bill a (by omega) pa).2.conflict v h.step h.start h.spell past
-      (by omega) (by omega) (sa pa) l
-  exact (bill b (by omega) pb).2.conflict v h.step h.start h.spell past.symm
-    (by omega) (by omega) (sb pb) l
+  exact no_receipts v h.step h.start h.spell (h.spell.no_cube v h.step h.start h.low n)
+    links (fun _ _ _ _ u => u.2) h.differs
 end F1Rows
 end OMA.CurlingProof
 

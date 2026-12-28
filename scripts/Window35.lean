@@ -14,10 +14,57 @@ of the same cycle. All windows through length 35 obey the order and
 adjacency tests. A 36th return always completes a cube of period 12.
 -/
 
+-- The earlier finite tests are kept here solely to examine their limits.
+namespace OMA.F1.WindowDigits
+def digit (w i : ℕ) : ℕ := w / 10^i % 10
+def read (w j : ℕ) : ℕ := digit w (j-1)
+def echo (w q m : ℕ) : Bool := w % 10^m == (w / 10^q) % 10^m
+def append (w x : ℕ) : ℕ := w*10 + x
+def packed (d : ℕ → ℕ) : ℕ → ℕ
+  | 0 => 0
+  | t+1 => append (packed d t) (d t)
+end OMA.F1.WindowDigits
+
+namespace OMA.CurlingSmall
+open OMA.F1.WindowDigits
+def anyOne (p : ℕ → Bool) : ℕ → Bool
+  | 0 => false
+  | n+1 => p (n+1) || anyOne p n
+def excess (w q : ℕ) : Bool :=
+  echo w q (2*q-1) && decide (read w (2*q) ≤ read w (3*q))
+def full (t w q : ℕ) : Bool :=
+  echo w q (min t (3*q-1)-q) && decide (0 < read w q) &&
+    decide (t < 3*q ∨ read w (3*q) < read w q)
+def cut (t w q : ℕ) : Bool :=
+  let d := read w (if q = 1 then 1 else q-1)
+  echo w q (min t (3*q-2)-q) && decide (read w q = 1) &&
+    decide (d < 2) && decide (d = 0 ∨ t+1 < 3*q ∨ d < read w (3*q-1))
+def legal (t w x : ℕ) : Bool :=
+  (if x = 0 then decide (0 < read w 1) && anyOne (full t w) (t/2)
+   else if x = 1 then true else anyOne (cut t w) ((t+1)/2)) &&
+    !(anyOne (excess (append w x)) ((t+1)/3))
+end OMA.CurlingSmall
+
 open OMA.CurlingSmall OMA.F1.WindowDigits
-open OMA.CurlingProof.Alternating.SmallCaps
 
 namespace Window35
+
+def spelling : ℕ → (ℕ → ℕ) → List Bool
+  | 0, _ => [false]
+  | n+1, y => false :: (List.replicate (y 0) true ++ spelling n (fun i => y (i+1)))
+def mask (u n i : ℕ) : Bool := read u (n+1-i) == 1
+def sharp (u n : ℕ) : Prop :=
+  mask u n 0 ≠ mask u n n ∧ ∀ j : Fin n,
+    ∃ k : Fin (min (j.val+1) (n-j.val)),
+      mask u n (j.val-k.val) ≠ mask u n (n-k.val)
+def failCross (u n v m : ℕ) : Prop :=
+  ∀ j : Fin (m+1), ∃ k : Fin (min n j.val + 1),
+    mask u n (n-k.val) ≠ mask v m (j.val-k.val)
+def blockPair (u n v m : ℕ) : Prop :=
+  sharp u n ∧ sharp v m ∧ failCross u n v m ∧ failCross v m u n
+instance (u n v m : ℕ) : Decidable (blockPair u n v m) := by
+  unfold blockPair sharp failCross
+  infer_instance
 
 def phase (i j : ℕ) := read 212120110110 (12 - ((i+j) % 12))
 def phases := List.range 12

@@ -2,19 +2,26 @@
 
 [Statement audit](STATEMENT.md) · [Proof guide](PROOF_OVERVIEW.md) · [Project metadata](../formalization.yaml)
 
-## Local revision with 36-return windows
+## Revision using both station counts
 
-The 36-return proof is a local revision of [the public baseline](https://github.com/Qwert-ly/curling-number-conjecture/tree/abc72ff1627b3b726e5c64650cf8eeeaf1e658a9).
-It has its own checkout and build products. The Linux results below
-belong to the published baseline. No Linux CI run or Palomar submission
-has been made for this revision.
+For Linux verification, select the run for the exact commit under
+[GitHub Actions](https://github.com/Qwert-ly/curling-number-conjecture/actions/workflows/ci.yml?query=branch%3Amain).
+The historical results for [the earlier version](https://github.com/Qwert-ly/curling-number-conjecture/tree/abc72ff1627b3b726e5c64650cf8eeeaf1e658a9)
+apply to that version only.
 
-The local Windows build of `Solution` passed on 26 December 2026 with
-the original theorem, all five exports and the same three standard axioms.
-`leanchecker --fresh --verbose Solution` completed successfully. The local
-unsandboxed Comparator run accepted all five targets with Lean, con-ron
-and NanoDa. The original challenge, exported statements, toolchain,
-manifest and Comparator configuration are unchanged.
+The challenge, exported statements, toolchain, manifest and Comparator
+configuration are unchanged.
+
+On 27 December 2026 the Windows build of `Solution` and `Challenge`
+passed. The audit reported exactly `propext`, `Classical.choice` and
+`Quot.sound` for the original theorem and all five exports.
+The full replay with `lake env leanchecker --fresh --verbose Solution`
+succeeded. A local **unsandboxed** Comparator run accepted the
+statements and axioms of all five claims. Lean, NanoDa and con-ron
+each accepted the export. The temporary configuration pointed to
+the bundled executables using forward slashes for the Windows
+installation of `which`. This check has the same trust limitations as
+the [earlier Windows comparison](#windows-results-for-the-published-baseline).
 
 | Local comparison | Core source lines | Declarations accepted by con-ron |
 | --- | ---: | ---: |
@@ -22,23 +29,26 @@ manifest and Comparator configuration are unchanged.
 | First 36-return revision `9716ee3` | 39,229 | 20,434 |
 | Shared first-rise and cycle arguments `9a6c232` | 38,583 | 20,201 |
 | Common overlap lemma for H1 and H2 `a98e1e2` | 38,289 | 20,047 |
-| Shared short-square argument in both H1 turn patterns | 38,261 | 20,046 |
+| Shared short-square argument in both H1 turn patterns `5327063` | 38,261 | 20,046 |
+| Two-station involution and common descent | 37,050 | 19,652 |
 
-The source column counts physical lines in `Curling/*.lean` apart from
-`Uniform.lean` and `Eight.lean`, which prove additional results. The
-declaration count covers the Comparator export for all five targets.
-Neither count measures the number of steps in a curling sequence.
+The source column counts physical lines in the transitive imports of
+`Curling.Termination`, including that file. This gives the same count as
+the earlier convention of omitting `Uniform.lean` and `Eight.lean`
+from the proof directory in the earlier release. The current count
+excludes the three supplementary modules below. The declaration count covers
+the Comparator export for all five targets.
 
-The [window calculation](../Curling/Certificates.lean#L1858) belongs to
-the Lean proof. Run `python scripts/check_return_windows.py` to reproduce
-the eight exclusions independently and compare the periodic 35-return
-example with the original 64- and 65-return tests. This extra script is
-outside the proof's trust boundary. Run
-`lake env lean scripts/Window35.lean` to check the periodic example
-against the same Lean definitions as the certificate. It also checks
-the half-turn symmetry, the change of the starting marker and the two
-complementary pairs of rigid words. That file imports the certificate
-and is separate from the solution.
+The current double-switch argument uses
+[reflection](../Curling/Certificates.lean#L272) and
+[an assignment on the common tape](../Curling/Conservation.lean#L44).
+The two earlier window calculations remain reproducible as separate
+tests. Run `python scripts/check_return_windows.py` to reproduce the eight
+exclusions and compare the periodic 35-return example with the original
+64- and 65-return tests. Run `lake env lean scripts/Window35.lean` to
+check the periodic example against the old finite predicates preserved
+in that file. The test also checks half-turn symmetry, the change of
+starting marker and two complementary pairs of rigid words.
 
 Run `python scripts/check_cycle_symmetries.py` to compare all rotations
 and reflections of the six short cycles up to bijective renaming.
@@ -59,7 +69,21 @@ These are local tests of return records. The main proof obtains the
 condition on triples from the actual H1 and H2 codes. It does not import
 the examples.
 
-## Published baseline on GitHub Actions
+### Optional proofs of two steps in the argument
+
+```sh
+lake build Curling.SymbolicEnd Curling.WidthWitness
+```
+
+[SymbolicEnd](../Curling/SymbolicEnd.lean#L47) extracts the count
+pattern used in [SymbolicStays](../Curling/SymbolicStays.lean#L31).
+This replaces the end of the double-switch argument once both maxima
+are two. [WidthWitness](../Curling/WidthWitness.lean#L31) gives a direct
+induction on the number of arrows sharing a cut. The five exported
+proofs do not import these files, so the Comparator results above do
+not cover these supplementary lemmas.
+
+## GitHub Actions
 
 Open the [workflow runs on main](https://github.com/Qwert-ly/curling-number-conjecture/actions/workflows/ci.yml?query=branch%3Amain)
 and select the commit you want to inspect. The [workflow](../.github/workflows/ci.yml)

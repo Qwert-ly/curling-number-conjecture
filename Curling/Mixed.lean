@@ -2439,11 +2439,24 @@ open Alternating
 namespace Projection
 def couple (x : ℕ → Bool) (i : ℕ) := (x i,x (i+1))
 abbrev glint (x : ℕ → Bool) (i : ℕ) := x i = x (i+1)
-def sourceCut (e : ℕ → ℤ) (x : ℕ → Bool) (d : Bool → ℤ) (i : ℕ) := e (i+1)-d (x i)
+/-- From one station all repeated visits spell the same return.
+Up to offset s they agree with a switch. The switch writes 2 there. -/
+structure SwitchFork (w : Line) (A C : Marker) (L s : ℤ) : Prop where
+  nn : 0 ≤ s
+  same : ∀ ⦃a b c d⦄, L ≤ a → L ≤ c → Edge w A C false false a b →
+    Edge w A C false false c d → SameReturn w a b c d
+  room : ∀ ⦃a b⦄, L ≤ a → Edge w A C false false a b → a+s < b
+  lower : ∀ ⦃a b c d⦄, L ≤ a → Edge w A C false false a b → Direct w A C c d →
+    Block w w a c s ∧ w (c+s) = 2
+
+lemma bright_fork {w : Line} {A C : Marker} {L : ℤ} (p : Bright w A C L) :
+    SwitchFork w A C L 0 :=
+  ⟨le_rfl,p.same,fun _ _ _ u => by rw [add_zero]; exact u.lt,
+    fun _ _ _ _ _ _ v => ⟨by intro _ a b; omega,by rw [add_zero]; exact p.low v⟩⟩
+
 structure Glow (w : Line) (A C : Marker) (R S : Row) (B M L : ℤ)
     (e : ℕ → ℤ) (x : ℕ → Bool) (d : Bool → ℤ) : Prop
-    extends Both w A C R S B M L, Tape w A C e x where
-  initial : L ≤ e 0
+    extends Layout w A C R S B M L e x where
   signs : ∀ b, Bright w (tag A C b) (tag C A b) L
   lengths : ∀ b, Leg w (tag A C b) (tag C A b) (d (!b))
 variable {w : Line} {A C : Marker} {R S : Row}
@@ -2461,10 +2474,9 @@ lemma Edge.on_turn (h : Edge w A C v (!v) t u) :
   exact h.flip
 lemma bool_other {b c : Bool} (ne : b ≠ c) : c = !b := by
   cases b <;> cases c <;> simp_all
-namespace Glow
-variable (h : Glow w A C R S B M L e x d)
+namespace Layout
+variable (h : Layout w A C R S B M L e x)
 include h
-lemma late (i : ℕ) : L ≤ e i := h.initial.trans (h.toTape.strict.monotone (Nat.zero_le i))
 lemma start_low (i : ℕ) : w (e i-1) = 2 :=
   (h.toTape.hit i).low (hard h.best.toEndPair _)
 lemma paid_edge (p : glint x i) :
@@ -2478,6 +2490,8 @@ lemma free_edge (p : ¬ glint x i) :
   have u := h.edge i
   rw [bool_other p] at u
   exact u.on_turn.direct (on_side h.toBoth _).ready (h.late _)
+variable {s : Bool → ℤ} (prices : ∀ b, SwitchFork w (tag A C b) (tag C A b) L (s b))
+include prices
 lemma spells : Spells w e (couple x) := by
   intro i j eq
   have start : x i = x j := congrArg Prod.fst eq
@@ -2486,27 +2500,70 @@ lemma spells : Spells w e (couple x) := by
   by_cases z : glint x i
   · have left := h.paid_edge z
     rw [start] at left
-    exact (h.signs _).same (h.late _) (h.late _) left (h.paid_edge (mode.mp z))
+    exact (prices _).same (h.late _) (h.late _) left (h.paid_edge (mode.mp z))
   have left := h.free_edge z
   rw [start] at left
   exact direct_same (on_side h.toBoth _).best.toBestPair left
     (h.free_edge (mt mode.mpr z))
-lemma free_low (i : ℕ) (p : ¬ glint x j) : Lower w e e i j := by
-  exact ⟨le_rfl,by intro _ l r; omega,
-    by rw [sub_self,add_zero]; exact (h.signs _).low (h.free_edge p)⟩
+
+lemma free_low (start : x i = x j) (paid : glint x i) (p : ¬ glint x j) :
+    Lower w e (due e x s) i j := by
+  have left := h.free_edge p
+  rw [← start] at left
+  obtain ⟨cp,low⟩ := (prices _).lower (h.late i) (h.paid_edge paid) left
+  have eq : due e x s i-e i = s (x i) := by unfold due; omega
+  exact ⟨by have := (prices (x i)).nn; omega,by rwa [eq],by rwa [eq]⟩
+
 lemma differs (ip : 0 < i) (jp : 0 < j)
     (prev : couple x (i-1) = couple x (j-1)) (ne : couple x i ≠ couple x j) :
-    (glint x i ∧ Lower w e e i j) ∨ (glint x j ∧ Lower w e e j i) := by
+    (glint x i ∧ Lower w e (due e x s) i j) ∨ (glint x j ∧ Lower w e (due e x s) j i) := by
   have start : x (i-1+1) = x (j-1+1) := congrArg Prod.snd prev
   rw [Nat.sub_add_cancel ip,Nat.sub_add_cancel jp] at start
   have bad : x (i+1) ≠ x (j+1) := fun eq => ne (Prod.ext start eq)
-  by_cases s : glint x i
-  · exact Or.inl ⟨s,h.free_low i (fun z => bad (s.symm.trans (start.trans z)))⟩
-  right
-  refine ⟨?_,h.free_low j s⟩
-  by_contra f
-  exact bad ((bool_other s).trans (by rw [start,← bool_other f]))
-end Glow
+  by_cases p : glint x i
+  · exact Or.inl ⟨p,h.free_low prices start p (fun z => bad (p.symm.trans (start.trans z)))⟩
+  have q : glint x j := by
+    by_contra f
+    exact bad ((bool_other p).trans (by rw [start,← bool_other f]))
+  exact Or.inr ⟨q,h.free_low prices start.symm q p⟩
+
+/-- Receipts for AA and CC can be counted on one tape. Equal kinds
+either have the same station or both have offset zero. -/
+theorem no_stays {β : Type} (kind : Bool → β)
+    (aligned : ∀ u v, kind u = kind v → u = v ∨ s u = 0 ∧ s v = 0)
+    {n : ℕ} (issue : ∀ i ≥ n, glint x i →
+      ∃ j, kind (x i) = kind (x j) ∧ Receipt w e (due e x s) (oldCut e x d) (glint x) B i j) :
+    False := by
+  have := h.base
+  have := h.baseCut
+  have := h.actual.bp
+  have book : Ledger w e (due e x s) (oldCut e x d) (couple x)
+      (fun i => kind (x i)) (glint x) B n := by
+    refine ⟨h.toTape.strict,by omega,h.spells prices,h.start_low,issue,
+      fun _ _ a b => h.differs prices (by omega) (by omega),?_⟩
+    intro i j _ _ pi pj eq
+    rcases aligned _ _ eq with same|⟨zero,other⟩
+    · have nn := (prices (x i)).nn
+      have room := (prices _).room (h.late i) (h.paid_edge pi)
+      have right := h.paid_edge pj
+      rw [← same] at right
+      have cp := (prices _).same (h.late _) (h.late _) (h.paid_edge pi) right
+      have both := (hard h.best.toEndPair (x i)).prepend (h.toTape.hit i)
+        (by rw [same]; exact h.toTape.hit j) (cp.2.sub (show s (x i) ≤ e (i+1)-e i by omega))
+      unfold due
+      rw [← same]
+      refine ⟨by omega,s (x i)+1,by omega,?_,?_⟩
+      · rw [show e i+s (x i)-(s (x i)+1) = e i-1 by omega,h.start_low]
+      have tail := both.tail
+      rwa [show e i-1+(s (x i)+1) = e i+s (x i) by omega,
+        show e j-1+(s (x i)+1) = e j+s (x i) by omega] at tail
+    unfold due
+    rw [zero,other,add_zero,add_zero]
+    refine ⟨by omega,1,by omega,h.start_low i,?_⟩
+    intro k lk hk
+    rw [show k = -1 by omega,← sub_eq_add_neg,← sub_eq_add_neg,h.start_low,h.start_low]
+  exact book.impossible h.actual
+end Layout
 end Projection
 end F1Rows
 end OMA.CurlingProof
@@ -2534,7 +2591,7 @@ variable (h : Glow w A C R S B M L e x d)
 include h
 lemma record (lo : e 0 < u) (start : e 0 < u-d (!x i))
     (g : Gleam w (tag A C (x i)) (tag C A (x i)) L B (e i) (d (!x i)) u) :
-    ∃ j, Receipt w e e (sourceCut e x d) (glint x) B i j := by
+    ∃ j, Receipt w e e (oldCut e x d) (glint x) B i j := by
   have hit : (tag A C (!x i)).ends w u := by rw [neg_tag]; exact g.hit
   obtain ⟨m,eq,label⟩ := h.toTape.cover h.best.toEndPair hit lo.le
   cases m with
@@ -2544,7 +2601,7 @@ lemma record (lo : e 0 < u) (start : e 0 < u-d (!x i))
     rw [eq,label] at q
     obtain ⟨side_,bound⟩ := prior_side g (h.late j) q
     have earlier := h.toTape.strict.lt_iff_lt.mp (eq.trans_lt g.before)
-    have cut : sourceCut e x d j = u-d (!x i) := by unfold sourceCut; rw [eq,side_]
+    have cut : oldCut e x d j = u-d (!x i) := by unfold oldCut; rw [eq,side_]
     refine ⟨j,by omega,side_.trans label.symm,?_,?_⟩
     · rw [cut]
       rcases Nat.eq_zero_or_pos j with z|p
@@ -2556,8 +2613,8 @@ lemma record (lo : e 0 < u) (start : e 0 < u-d (!x i))
     rw [cut]
     exact g.exit
 lemma supply : ∃ n, ∀ i ≥ n, glint x i →
-    ∃ j, Receipt w e e (sourceCut e x d) (glint x) B i j := by
-  have give (v : Bool) := (h.signs v).supply (on_side h.toBoth v) (h.lengths v) h.initial
+    ∃ j, Receipt w e e (oldCut e x d) (glint x) B i j := by
+  have give (v : Bool) := (h.signs v).supply (on_side h.toBoth v) (h.lengths v) h.baseCut
   choose T ready using give
   refine ⟨(max (T false) (T true) - e 0).toNat,?_⟩
   intro i hi p
@@ -2567,20 +2624,14 @@ lemma supply : ∃ n, ∀ i ≥ n, glint x i →
   exact h.record lo start g
 theorem impossible : False := by
   obtain ⟨n,pay⟩ := h.supply
-  have := h.base
-  have := h.initial
-  have := h.actual.bp
-  have ledger : Ledger w e e (sourceCut e x d) (couple x) (fun _ => ()) (glint x) B n := by
-    refine ⟨h.toTape.strict,by omega,h.spells,h.start_low,?_,
-      fun _ _ a b => h.differs (by omega) (by omega),?_⟩
-    · intro i hi p
-      obtain ⟨j,r⟩ := pay i hi p
-      exact ⟨j,rfl,r⟩
-    intro i j _ _ _ _ _
-    refine ⟨by omega,1,by omega,h.start_low i,?_⟩
-    intro k lk hk
-    rw [show k = -1 by omega,← sub_eq_add_neg,← sub_eq_add_neg,h.start_low,h.start_low]
-  exact ledger.impossible h.actual
+  have price (v : Bool) : SwitchFork w (tag A C v) (tag C A v) L 0 :=
+    bright_fork (h.signs v)
+  apply h.toLayout.no_stays (s := fun _ => 0) (d := d) (n := n) price (fun _ => ())
+    (fun _ _ _ => Or.inr ⟨rfl,rfl⟩)
+  rw [show due e x (fun _ => 0) = e by funext i; simp [due]]
+  intro i hi p
+  obtain ⟨j,r⟩ := pay i hi p
+  exact ⟨j,rfl,r⟩
 end Glow
 theorem no_bright (h : Both w A C R S B M L)
     (p : Bright w A C L) (q : Bright w C A L) : False := by
@@ -2589,7 +2640,7 @@ theorem no_bright (h : Both w A C R S B M L)
   obtain ⟨a,g⟩ := h.leg
   obtain ⟨c,f⟩ := h.flip.leg
   have z : Glow w A C R S B M L e x (side c a) := by
-    refine ⟨h,v,by rw [eq]; exact r.later.le,?_,?_⟩
+    refine ⟨⟨h,v,by rw [eq]; exact r.later.le⟩,?_,?_⟩
     · intro b
       cases b
       · exact p
@@ -2609,52 +2660,6 @@ theorem both_low (h : Both w A C R S B M L)
 end Projection
 end F1Rows
 end OMA.CurlingProof
-
-namespace OMA.CurlingProof.Alternating
-open F1Rows F3Trace
-open OMA.CurlingWords F1Rows.Projection
-variable {w : Line} {A C : Marker} {R S : Row}
-  {B M L : ℤ} {e : ℕ → ℤ} {price Q y : Seq}
-  {m j : ℕ}
-namespace Bank
-variable (h : Bank w A C R S B M L e price Q y)
-include h
-theorem paid (p : Three w C A (cap w C S) m 1) (mid : 2 ≤ m)
-    (more : 2 < cap w C S) :
-    ∃ s, Payment w A C e 2 (cap w C S) 0 s := by
-  obtain ⟨δ,d⟩ := h.duet
-  obtain ⟨z,a,i,l,P,s,f,v,_,head,_,_,_,top,win,u⟩ :=
-    d.payTwo (k := 2) (by omega) more
-  have up := u.comparator h.rank
-  rw [show 6-2 = 4 by decide,top] at up
-  have last := h.escape (t := 4) p mid v top win (u.agree 6 le_rfl) up
-  have split := u.win.fork
-  have cp := u.sourceC h.actual h.basic rfl (by decide)
-  rw [show a+6-2 = a+4 by omega] at split cp
-  rw [show 6-3*2 = 0 by decide,Nat.add_zero] at cp
-  exact ⟨s,a,a+4,a+6,h.identifies (by omega) more.le ((u.agree 0 (by omega)).trans head),
-    h.peak_count ((u.agree 4 (by omega)).trans top),last,split,cp⟩
-theorem three (p : Three w C A (cap w C S) m 1) (mid : 2 ≤ m) :
-    cap w C S ≤ 3 := by
-  rcases le_or_gt (cap w C S) 2 with le|more
-  · omega
-  obtain ⟨s,paid⟩ := h.paid p mid more
-  exact (h.self_clip paid more).le
-end Bank
-theorem Both.at_high (h : Both w A C R S B M L)
-    (sw : Switches w A C) (other : Switches w C A)
-    (v : Twins w C A j m) (one : 2 ≤ j) (mid : 2 ≤ m) :
-    ∃ e price Q y, Bank w A C R S B M L e price Q y ∧
-      Three w C A (cap w C S) m 1 ∧ cap w C S ≤ 3 := by
-  obtain ⟨_,low⟩ := both_low h.flip other sw
-  obtain ⟨H,p⟩ := preferred_exists h.flip
-  have eq := (p.one_iff h.flip).mpr other
-  subst H
-  have ref := (v.extend h.flip p mid).promote h.flip (by omega) mid
-  obtain ⟨e,r,Q,b⟩ := h.both_sides sw other
-  obtain ⟨y,g⟩ := b.bank low ref mid
-  exact ⟨e,r,Q,y,g,ref,g.three ref mid⟩
-end OMA.CurlingProof.Alternating
 
 namespace OMA.CurlingProof.Alternating
 open F1Rows F3Trace OMA.CurlingWords

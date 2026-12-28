@@ -453,28 +453,36 @@ lemma Departure.start (w : Departure x a K p B) : x (K-3*p) = 2 := by
   have len := w.length
   rw [w.pat _ (by omega) (by omega),w.pat (K-3*p+p) (by omega) (by omega),
     show K-3*p+p+p = K-p by omega,w.two]
-lemma Departure.ratio (w : Departure x a K p B) (g : Circle x Q B M) (lt : p < Q) :
+/-- The ratio only requires a cube starting with 2 and the prohibition
+of a proper cube just before 2. No bound on gaps is involved. -/
+lemma CuAt.ratio (w : CuAt x K p) (start : x (K-3*p) = 2)
+    (pr : MinCyc x Q) (lt : p < Q)
+    (ban : ∀ i d, d < Q → x i = 2 → ¬ CuAt x i d) :
     5*p < 2*Q := by
-  have small := g.cubeSmall lt w.least.1
-  have pos := w.pos
-  have len := w.length
+  have pos := w.1
+  have small : 2*p < Q := by
+    by_contra! bad
+    exact pr.forbid pos lt w.2 (by omega)
   let d := Q-2*p
   let u := K-3*p
   have eq : u = K-3*p := rfl
   have ed : d = Q-2*p := rfl
   by_contra! bad
   have copy (i : ℤ) (lo : u-d ≤ i) (hi : i+d < u+p) : x i = x (i+d) := by
-    rw [g.prim.2.1 i,w.pat (i+d) (by omega) (by omega),
-      w.pat (i+d+p) (by omega) (by omega),show i+d+p+p = i+Q by omega]
+    rw [pr.2.1 i,w.2 (i+d) (by omega) (by omega),
+      w.2 (i+d+p) (by omega) (by omega),show i+d+p+p = i+Q by omega]
   have low : x (u+2*d) = 2 := by
     by_cases e : 2*d = p
-    · rw [show u+2*d = u+p by omega,← w.pat u (by omega) (by omega)]
-      exact w.start
+    · rw [show u+2*d = u+p by omega,← w.2 u (by omega) (by omega)]
+      exact start
     rw [show u+2*d = u+d+d by omega,← copy (u+d) (by omega) (by omega),
       ← copy u (by omega) (by omega)]
-    exact w.start
-  apply g.ban (p:=d) (by omega) low
+    exact start
+  apply ban _ d (by omega) low
   exact ⟨by omega,fun i lo hi => copy _ (by omega) (by omega)⟩
+lemma Departure.ratio (w : Departure x a K p B) (g : Circle x Q B M) (lt : p < Q) :
+    5*p < 2*Q :=
+  w.least.1.ratio w.start g.prim lt fun _ _ => g.ban
 lemma Circle.ratio (g : Circle x Q B M) (big : B ≤ p) (lt : p < Q)
     (cu : CuAt x t p) : 5*p < 2*Q := by
   obtain ⟨_,_,_,_,w⟩ := g.enclose cu big lt
@@ -550,7 +558,7 @@ end OMA.CurlingProof
 
 namespace OMA.CurlingProof
 section Caps
-variable {x y : Line} {Q P B M t a b c i j k K p r h d : ℤ}
+variable {x y : Line} {Q P B M t a b c i j k K p q r h d : ℤ}
 structure Cap (x : Line) (Q P : ℤ) : Prop where
   hit : ∃ i, x i = 3 ∧ P < Q ∧ LeastCu x i P
   upper : ∀ i p, x i = 3 → p < Q → LeastCu x i p → p ≤ P
@@ -666,14 +674,70 @@ lemma Circle.diverge (g : Circle x Q B M) (tail : Tail x x i j h)
   · obtain ⟨p,lt,cu⟩ := g.least v
     exact ⟨j,p,Or.inr ⟨rfl,u⟩,v,lt,cu,lt_of_not_ge
       (fun fit => g.ban lt u (tail.flip.cube cu.1 fit))⟩
+
+/-- At least one copy of the shared past lies inside the least cube
+responsible for the first future disagreement. Keep its alignment. -/
+theorem Cap.enclosing (c : Cap x Q P) (g : Circle x Q B M)
+    (big : B ≤ h) (pos : 0 < d) (lt : d < Q) (past : Tail x x i (i+d) h) :
+    ∃ t p j, p ≤ P ∧ p < Q ∧ LeastCu x t p ∧ t-3*p < j-h ∧ j ≤ t ∧
+      Tail x x i j h ∧ (j = i ∨ j = i+d) ∧ Pat x (j-h) t d := by
+  obtain ⟨k,lo,ne,run⟩ := g.prim.firstMismatch pos lt i
+  have eq : Tail x x (i+k) (i+k+d) (h+k) := by
+    intro u l r
+    rw [show i+k+d+u = i+k+u+d by omega]
+    rcases lt_or_ge (k+u) 0 with neg|nn
+    · simpa only [add_assoc,add_left_comm,add_comm] using past (k+u) (by omega) neg
+    exact run _ (by omega) (by omega)
+  obtain ⟨t,p,side,mark,small,cu,size⟩ := g.diverge eq (by omega) ne
+  have block : Pat x (i-h) (i+k+d) d := by
+    intro u l r
+    have e := eq (u-(i+k)) (by omega) (by omega)
+    rwa [show i+k+(u-(i+k)) = u by omega, show i+k+d+(u-(i+k)) = u+d by omega] at e
+  refine ⟨t,p,t-k,c.upper _ _ mark small cu,small,cu,?_⟩
+  rcases side with ⟨e,_⟩|⟨e,_⟩
+  · rw [show t-k = i by omega]
+    exact ⟨by omega,by omega,Tail.refl _ _ _,Or.inl rfl,block.sub le_rfl (by omega)⟩
+  rw [show t-k = i+d by omega]
+  exact ⟨by omega,by omega,past,Or.inr rfl,block.sub (by omega) (by omega)⟩
+
+/-- A shared past is periodic at the scale of the first future
+disagreement. The same bound applies to both copies of the past. -/
+theorem Cap.memory (c : Cap x Q P) (g : Circle x Q B M)
+    (big : B ≤ h) (pos : 0 < d) (lt : d < Q) (past : Tail x x i (i+d) h) :
+    ∃ p, 0 < p ∧ p ≤ P ∧ h < 3*p ∧ Pat x (i-h) i p := by
+  obtain ⟨t,p,j,le,_,cu,l,r,eq,_⟩ := c.enclosing g big pos lt past
+  exact ⟨p,cu.1.1,le,by omega,eq.flip.pat cu.1.1
+    (cu.1.2.sub (by omega) r) le_rfl⟩
+
+theorem Cap.square (c : Cap x Q P) (g : Circle x Q B M) (big : B ≤ 2*P)
+    (pos : 0 < d) (lt : d < Q) (past : Tail x x i (i+d) (2*P)) :
+    ∃ p, p ≤ P ∧ SqAt x (i+d) p := by
+  obtain ⟨p,pp,le,_,pat⟩ := c.memory g big pos lt past
+  exact ⟨p,le,past.sq ⟨pp,pat.sub (by omega) le_rfl⟩ (by omega)⟩
+
+/-- The root of a long shortest square would share its last 2P
+letters with the other half, exposing a shorter square. -/
+theorem Cap.short (c : Cap x Q P) (g : Circle x Q B M) (big : B ≤ 2*P)
+    (lt : q < Q) (sq : Short x i q) : q < 2*P := by
+  by_contra! far
+  obtain ⟨p,le,hit⟩ := c.square g big sq.1.1 lt
+    (sq.1.2.tail (i := i-q) (by omega) (by omega))
+  rw [sub_add_cancel] at hit
+  exact sq.2 p (by have := g.bp; omega) hit
+
+/-- A square crossing the left boundary would give a nonzero
+rotation of the primitive root that fixes the whole root. -/
+theorem LeastCu.contains (u : LeastCu x K P) (late : K ≤ i)
+    (less : q < 2*P) (sq : SqAt x i q) : K-3*P ≤ i-2*q := by
+  by_contra! crosses
+  exact u.forbidAbove (by omega) less
+    (sq.2.sub (c := K-3*P) (d := K) crosses.le late) (by omega) le_rfl (by omega)
+
 lemma Cap.distinct (cap : Cap x Q P) (g : Circle x Q B M)
     (big : B ≤ h) (len : 3*P ≤ h) (pos : 0 < d) (lt : d < Q)
     (pat : Pat x a (a+h+d) d) : False := by
-  obtain ⟨j,jp,ne,u⟩ := g.prim.firstMismatch pos lt (a+h)
-  have w := pat.unite u (by omega)
-  obtain ⟨t,p,_,hit,pq,cu,size⟩ := g.diverge (w.tail (i:=a+h+j) (h:=h) (by omega)
-    (by omega)) big ne
-  have := cap.upper _ _ hit pq cu
+  obtain ⟨p,_,le,more,_⟩ := cap.memory g big pos lt
+    (pat.tail (i := a+h) (by omega) le_rfl)
   omega
 end Caps
 end OMA.CurlingProof

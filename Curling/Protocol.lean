@@ -90,26 +90,11 @@ theorem Actual.late_completion (v : Actual w B M) (r : Repeats w z (t-m) m)
   obtain ⟨L,late⟩ := v.late_triple N
   let K := max m L
   have k : K = max m L := rfl
-  obtain ⟨E,after⟩ := v.later (3*K)
-  obtain ⟨a,lo,u⟩ := r (max E 0+3*K+1)
+  obtain ⟨E,after⟩ := v.cover_tail (by omega : B < K)
+  obtain ⟨a,lo,u⟩ := r E
   have u' := u.tail.flip
   rw [sub_add_cancel] at u'
-  let c := a+m
-  have eq : c = a+m := rfl
-  obtain ⟨b,hi,bl⟩ := after (c-3*K) (by omega)
-  have e := bl.tail
-  rw [sub_add_cancel] at e
-  obtain ⟨h,pos,ne,tail⟩ := v.diverge (by omega) (by omega) (by omega) e
-  obtain ⟨s,p,side,hit,fit,cu,long⟩ := v.expose tail (by omega) (by omega) (by omega) ne
-  have part : Tail w w c (s-h) K := by
-    rcases side with f|f
-    · rw [show s-h = c by omega]
-      exact Tail.refl _ _ _
-    rw [show s-h = b+3*K by omega]
-    exact e.sub (by omega)
-  have inC : ContainsWord w c K s p :=
-    ⟨hit,cu,fit,by omega,s-h,by omega,by omega,part⟩
-  obtain ⟨x,q,_,j,_,_,_,_,size,g,obs,link⟩ := v.lift (by omega) inC
+  obtain ⟨x,q,j,size,g,obs,link⟩ := after (a+m) (by omega)
   obtain ⟨i,d,xs,lt,sq⟩ := v.completion v.top obs g j big
   obtain ⟨y,_,nn,raw⟩ := late x q (by omega) g obs
   obtain ⟨b,hi,_,copy⟩ := raw.forward g.prim (h:=2*m) (by omega) (i-2*m)

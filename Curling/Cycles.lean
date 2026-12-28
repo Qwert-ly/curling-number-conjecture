@@ -308,10 +308,8 @@ def DoubleTicket (w : Line) (C : Marker) (e : ℕ → ℤ) (B : ℤ)
     (pay : ℕ → Prop) (edge : ℕ → ℕ → Prop) (a b : ℕ) : Prop :=
   pay a ∧ ∃ i c, edge a c ∧ c ≤ 2 * i + 2 ∧ Witness w C e B (a / 2) (b / 2) i
 structure DoubleBalance (w : Line) (C : Marker) (e : ℕ → ℤ) (B : ℤ) (z : ℕ)
-    (pay : ℕ → Prop) (edge : ℕ → ℕ → Prop) (N : ℕ) : Prop where
-  issue : ∀ a, N ≤ a → pay a → ∃ i, edge a i
-  back : ∀ a i, N ≤ a → pay a → edge a i → i ≤ a ∧ pay i
-  unique : ∀ a b i, N ≤ a → N ≤ b → pay a → pay b → edge a i → edge b i → a = b
+    (pay : ℕ → Prop) (edge : ℕ → ℕ → Prop) (N : ℕ) : Prop
+    extends Sources pay edge N where
   ask : ∀ a b j, N ≤ a → N ≤ b → weight e (a / 2 - 1) = weight e (b / 2 - 1) →
     (a % 2 = 0 ↔ weight e (b / 2) = z) →
     ForkAt w C (e (a / 2)) (e (a / 2 + 1)) (e (b / 2)) (e (b / 2 + 1)) j →
@@ -336,27 +334,10 @@ lemma doubleFork (law : DoubleBalance w C e B z pay edge N) (row : Preferred w C
   exact ne ((last (by omega)).mpr eq)
 theorem doubleImpossible (law : DoubleBalance w C e B z pay edge N)
     (row : Preferred w C e z) : False := by
-  classical
-  let src (a : ℕ) := if hit : ∃ i, edge a i then Nat.find hit else a
-  have chosen (a : ℕ) (ha : N ≤ a) (pa : pay a) : edge a (src a) := by
-    have ex := law.issue a ha pa
-    unfold src
-    rw [dite_eq_left ex]
-    exact Nat.find_spec ex
-  have earliest (a i : ℕ) (link : edge a i) : src a ≤ i := by
-    have ex : ∃ i, edge a i := ⟨i,link⟩
-    unfold src
-    rw [dite_eq_left ex]
-    exact Nat.find_min' ex link
   have small : ∀ i, weight e i < (2 * B).toNat := fun i => by have := h.small i; omega
   have ban : NoCube (record (weight e) z small) N :=
     recordFree small (fun i _ p pos cp => h.cube_free i p pos cp)
-  apply OMA.F1.EventWidth.paid (f := src) ban pay
-  · exact fun a ha pa => law.back a _ ha pa (chosen a ha pa)
-  · intro a ha b hb pa pb eq
-    have left := chosen a ha pa
-    rw [eq] at left
-    exact law.unique a b _ ha hb pa pb left (chosen b hb pb)
+  apply law.toSources.impossible ban
   intro d
   let k := 3 * ((((d + 2 : ℕ) : ℤ) + 1) * (2 * B)).toNat + 1
   have large : 3 * ((((d + 2 : ℕ) : ℤ) + 1) * (2 * B)).toNat ≤ k := by dsimp [k]; omega
@@ -371,14 +352,12 @@ theorem doubleImpossible (law : DoubleBalance w C e B z pay edge N)
       with lt|eq|gt
     · obtain ⟨pa,i,c,link,le,t⟩ := h.doubleFork law row (a := a) (b := b)
         (by omega) (by omega) prev first last lt
-      have := earliest a c link
-      have := sa pa
+      have := sa pa c link
       exact False.elim (h.shortConflict (d := d + 2) t (by omega) (by omega) (by omega) large cp)
     · exact (h.priceEq eq).symm
     obtain ⟨pb,i,c,link,le,t⟩ := h.doubleFork law row (a := b) (b := a) (by omega) (by omega) prev.symm
       (fun l yes => first (by omega) yes.symm) (fun l => (last (by omega)).symm) gt
-    have := earliest b c link
-    have := sb pb
+    have := sb pb c link
     exact False.elim (h.shortConflict (d := d + 2) t (by omega) (by omega) (by omega) large cp.symm)
   refine agree small par ?_ ?_
   · intro even
@@ -522,9 +501,9 @@ theorem noLadder (d : Ladder w C e B M z v m) : False := by
   obtain ⟨n,off⟩ := h.offers
   refine h.doubleImpossible (pay := LMark (weight e) z m) (edge := LEdge w C e B z v)
     (N := 2 * n + 6) ?_ d.row.toPreferred
-  exact ⟨fun _ l paid => h.ladderIssue d off (by omega) paid,
+  exact ⟨⟨fun _ l paid => h.ladderIssue d off (by omega) paid,
     fun _ _ _ paid edge => h.ladderBack d paid edge,
-    fun _ _ _ _ _ _ _ x y => h.ladderUnique d x y,
+    fun _ _ _ _ _ _ _ x y => h.ladderUnique d x y⟩,
     fun _ _ _ l g prev base fo => h.ladderAsk d off l g prev base fo⟩
 end Stream
 end OMA.CurlingProof.Isolated

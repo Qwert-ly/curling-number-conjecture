@@ -50,9 +50,13 @@ into reusable modules. It includes separate files for the finite-alphabet
 argument and the sharp eight-entry result.
 
 The original double-switch calculation looked for two incompatible
-patterns in the same 65 returns. The revised proof uses recurrence to
-find them at different visits. It checks [windows of at most 36
-returns](../Curling/Certificates.lean#L1833) and has no intermediate tables.
+patterns in the same 65 returns. A first revision used recurrence to
+find them at different visits, with windows of at most 36 returns.
+The current argument reads each tape from both stations. An
+[involution on the neighbors of a 1](../Curling/Certificates.lean#L272)
+allows [both sets of sources to be counted together](../Curling/Conservation.lean#L44).
+The [periodic example](../scripts/Window35.lean) preserves a test of
+the earlier window method outside the solution.
 
 This choice keeps the build independent of the submission platform and
 avoids repeating support lemmas across sibling files. The two presentations

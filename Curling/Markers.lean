@@ -607,128 +607,113 @@ section FiniteWidth
 structure Flow (f : ℕ → ℕ) (N : ℕ) : Prop where
   backstep : ∀ t ≥ N, f t ≤ t
   unique : ∀ t ≥ N, ∀ u ≥ N, f t = f u → t = u
-lemma cut_bound {f : ℕ → ℕ} {N a : ℕ} (hf : Flow f N) (ha : N ≤ a)
-    (g : ℕ → ℕ) (ge : ∀ i ≤ N, a ≤ g i) (lt : ∀ i ≤ N, f (g i) < a)
-    (distinct : ∀ i ≤ N, ∀ j ≤ N, g i = g j → i = j) : False := by
-  let h (i : ℕ) := if i ≤ N then g i else i-1
-  have large (i : ℕ) (hi : i ≤ a) : N ≤ h i := by
-    unfold h
-    split
-    · exact ha.trans (ge _ (by omega))
-    · omega
-  have small (i : ℕ) (hi : i ≤ a) : f (h i) < a := by
-    unfold h
-    split
-    · exact lt _ (by omega)
-    · have := hf.backstep (i-1) (by omega)
+/-- Positions below a not yet claimed by times in [N,b). The two cuts
+can move independently. -/
+def holes (f : ℕ → ℕ) (N a b : ℕ) : Finset ℕ :=
+  Finset.range a \ (Finset.Ico N b).image f
+
+variable {f : ℕ → ℕ} {N a b c d x : ℕ}
+
+lemma mem_holes : x ∈ holes f N a b ↔
+    x < a ∧ ∀ t, N ≤ t → t < b → f t ≠ x := by
+  simp only [holes,Finset.mem_sdiff,Finset.mem_range,Finset.mem_image,Finset.mem_Ico]
+  simp only [not_exists,not_and]
+  exact ⟨fun ⟨h,g⟩ => ⟨h,fun i l r => g i ⟨l,r⟩⟩,
+    fun ⟨h,g⟩ => ⟨h,fun i m => g i m.1 m.2⟩⟩
+
+lemma holes_mono (left : a ≤ c) (right : d ≤ b) :
+    holes f N a b ⊆ holes f N c d := by
+  intro i hi
+  obtain ⟨lt,miss⟩ := mem_holes.mp hi
+  exact mem_holes.mpr ⟨lt.trans_le left,fun t ht lt => miss t ht (lt.trans_le right)⟩
+
+/-- Every diagonal cut has exactly N unclaimed positions. -/
+lemma Flow.card_holes (hf : Flow f N) (ha : N ≤ a) : (holes f N a a).card = N := by
+  have sub : (Finset.Ico N a).image f ⊆ Finset.range a := by
+    intro i hi
+    obtain ⟨t,ht,rfl⟩ := Finset.mem_image.mp hi
+    obtain ⟨lo,lt⟩ := Finset.mem_Ico.mp ht
+    exact Finset.mem_range.mpr ((hf.backstep t lo).trans_lt lt)
+  have inj : Set.InjOn f ↑(Finset.Ico N a) :=
+    fun i hi j hj => hf.unique i (Finset.mem_Ico.mp hi).1 j (Finset.mem_Ico.mp hj).1
+  unfold holes
+  rw [Finset.card_sdiff_of_subset sub,Finset.card_range,Finset.card_image_of_injOn inj,
+    Nat.card_Ico]
+  omega
+
+/-- At most N positions can be missed forever. -/
+theorem Flow.onto_tail (hf : Flow f N) : ∃ L, ∀ i ≥ L, ∃ t ≥ N, f t = i := by
+  by_contra! miss
+  have many (k : ℕ) : ∃ a ≥ N, ∀ b, k ≤ (holes f N a b).card := by
+    induction k with
+    | zero => exact ⟨N,le_rfl,fun _ => Nat.zero_le _⟩
+    | succ k ih =>
+      obtain ⟨a,ha,bound⟩ := ih
+      obtain ⟨i,hi,absent⟩ := miss a
+      refine ⟨i+1,by omega,fun b => (bound b).trans_lt (Finset.card_lt_card
+        ⟨holes_mono (by omega) le_rfl,?_⟩)⟩
+      intro sub
+      have := (mem_holes.mp (sub (mem_holes.mpr
+        ⟨Nat.lt_succ_self i,fun t ht _ => absent t ht⟩))).1
       omega
-  let F : Fin (a+1) → Fin a := fun i => ⟨f (h i.val),small i.val (by omega)⟩
-  have inj : Function.Injective F := by
-    intro i j eq
-    have val : f (h i.val) = f (h j.val) := congrArg Fin.val eq
-    have same := hf.unique _ (large _ (by omega : i.val ≤ a))
-      _ (large _ (by omega : j.val ≤ a)) val
-    apply Fin.ext
-    by_cases bi : i.val ≤ N
-    · by_cases bj : j.val ≤ N
-      · rw [show h i.val = g i.val from ite_eq_left bi,
-          show h j.val = g j.val from ite_eq_left bj] at same
-        exact distinct _ bi _ bj same
-      · rw [show h i.val = g i.val from ite_eq_left bi,
-          show h j.val = j.val-1 from ite_eq_right bj] at same
-        have := ge _ bi
-        omega
-    · by_cases bj : j.val ≤ N
-      · rw [show h i.val = i.val-1 from ite_eq_right bi,
-          show h j.val = g j.val from ite_eq_left bj] at same
-        have := ge _ bj
-        omega
-      · rw [show h i.val = i.val-1 from ite_eq_right bi,
-          show h j.val = j.val-1 from ite_eq_right bj] at same
-        omega
-  have bad := Fintype.card_le_of_injective F inj
-  simp at bad
+  obtain ⟨a,ha,bound⟩ := many (N+1)
+  exact Nat.not_succ_le_self N ((bound a).trans (hf.card_holes ha).le)
+
+/-- Minimize the uniform bound on the number of positions still unclaimed
+after a delay d. For an arbitrarily long extra delay k, some cut still
+reaches the bound. Monotonicity forces equality throughout the interval. -/
+lemma Flow.plateau (hf : Flow f N) :
+    ∃ d, ∀ k : ℕ, ∃ a ≥ N, ∀ b, a ≤ b → b ≤ a+k →
+      holes f N a (a+k+d) = holes f N b (b+d) := by
+  classical
+  let bound (r : ℕ) := ∃ d, ∀ a ≥ N, (holes f N a (a+d)).card ≤ r
+  have ex : ∃ r, bound r := ⟨N,0,fun a ha => (hf.card_holes ha).le⟩
+  obtain ⟨d,cap⟩ := Nat.find_spec ex
+  refine ⟨d,fun k => ?_⟩
+  have full : ∃ a ≥ N, Nat.find ex ≤ (holes f N a (a+k+d)).card := by
+    by_contra! bad
+    have := bad N le_rfl
+    apply Nat.find_min ex (show Nat.find ex-1 < Nat.find ex by omega)
+    refine ⟨k+d,fun a ha => ?_⟩
+    rw [← Nat.add_assoc]
+    have := bad a ha
+    omega
+  obtain ⟨a,ha,lo⟩ := full
+  exact ⟨a,ha,fun b ab ba => Finset.eq_of_subset_of_card_le
+    (holes_mono ab (by omega)) ((cap b (by omega)).trans lo)⟩
+
+/-- The same delay works in both directions. On arbitrarily long
+intervals, every target has a nearby source and conversely. -/
+theorem Flow.short_windows (hf : Flow f N) :
+    ∃ d, ∀ k : ℕ, ∃ a ≥ N, ∀ t, a ≤ t → t < a+k →
+      t ≤ f t+d ∧ ∃ u ≥ N, f u = t ∧ u ≤ t+d := by
+  obtain ⟨d,flat⟩ := hf.plateau
+  refine ⟨d,fun k => ?_⟩
+  obtain ⟨a,ha,eq⟩ := flat (d+k)
+  refine ⟨a+d,by omega,fun t lo hi => ⟨?_,?_⟩⟩
+  · by_contra! far
+    have mem : f t ∈ holes f N (t-d) (t-d+d) := by
+      refine mem_holes.mpr ⟨by omega,fun u hu lt hit => ?_⟩
+      have := hf.unique u hu t (by omega) hit
+      omega
+    rw [← eq (t-d) (by omega) (by omega)] at mem
+    exact (mem_holes.mp mem).2 t (by omega) (by omega) rfl
+  by_contra! far
+  have mem : t ∈ holes f N (t+1) (t+1+d) := mem_holes.mpr
+    ⟨by omega,fun u hu lt hit => by have := far u hu hit; omega⟩
+  rw [← eq (t+1) (by omega) (by omega)] at mem
+  have := (mem_holes.mp mem).1
+  omega
+
 def LongLinks (f : ℕ → ℕ) (N : ℕ) : Prop :=
   ∀ d : ℕ, ∃ M : ℕ, 0 < M ∧ ∀ a ≥ N, ∃ t, a ≤ t ∧ t < a+M ∧ f t+d < t
-lemma internal_link {f : ℕ → ℕ} {N : ℕ} (hf : Flow f N)
-    (long : LongLinks f N) (d : ℕ) :
-    ∃ L, ∀ a ≥ N, ∃ t, a ≤ f t ∧ f t+d < t ∧ t < a+L := by
-  classical
-  obtain ⟨M,pos,hit⟩ := long d
-  refine ⟨(N+1)*M,?_⟩
-  intro a ha
-  have find (i : ℕ) : ∃ t, a+i*M ≤ t ∧ t < a+(i+1)*M ∧ f t+d < t := by
-    obtain ⟨t,x,y,z⟩ := hit (a+i*M) (by omega)
-    exact ⟨t,x,by rw [Nat.succ_mul]; omega,z⟩
-  choose g hg using find
-  by_contra! no
-  have before (i : ℕ) (hi : i ≤ N) : f (g i) < a := by
-    have ord := Nat.mul_le_mul_right M (show i+1 ≤ N+1 by omega)
-    obtain ⟨_,y,z⟩ := hg i
-    by_contra! ge
-    have := no (g i) ge z
-    omega
-  have strict (i j : ℕ) (ij : i < j) : g i < g j := by
-    have ord := Nat.mul_le_mul_right M (show i+1 ≤ j by omega)
-    have h := (hg i).2.1
-    have k := (hg j).1
-    omega
-  refine cut_bound hf ha g (fun i _ => by have := (hg i).1; omega) before ?_
-  intro i _ j _ same
-  rcases lt_trichotomy i j with h | h | h
-  · have := strict i j h
-    omega
-  · exact h
-  · have := strict j i h
-    omega
-lemma enclosing {f : ℕ → ℕ} {N : ℕ} (hf : Flow f N)
-    (long : LongLinks f N) (k d : ℕ) :
-    ∃ a ≥ N, ∃ g : ℕ → ℕ, (∀ i < k, f (g i) < a) ∧
-      (∀ i < k, a+d ≤ g i) ∧
-      ∀ i < k, ∀ j < k, g i = g j → i = j := by
-  induction k generalizing d with
-  | zero =>
-    exact ⟨N,le_rfl,id,by intros; omega,by intros; omega,by intros; omega⟩
-  | succ k ih =>
-    obtain ⟨L,test⟩ := internal_link hf long d
-    obtain ⟨a,ha,g,before,after_,distinct⟩ := ih L
-    obtain ⟨t,ht,span,stop⟩ := test a ha
-    let v := fun i => if i < k then g i else t
-    refine ⟨f t+1,by omega,v,?_,?_,?_⟩
-    · intro i hi
-      unfold v
-      split
-      · have := before i (by omega)
-        omega
-      · omega
-    · intro i hi
-      unfold v
-      split
-      · have := after_ i (by omega)
-        omega
-      · omega
-    · intro i hi j hj eq
-      unfold v at eq
-      by_cases l : i < k
-      · rw [ite_eq_left l] at eq
-        by_cases r : j < k
-        · rw [ite_eq_left r] at eq
-          exact distinct i l j r eq
-        · rw [ite_eq_right r] at eq
-          have := after_ i l
-          omega
-      · rw [ite_eq_right l] at eq
-        by_cases r : j < k
-        · rw [ite_eq_left r] at eq
-          have := after_ j r
-          omega
-        · omega
-theorem finite_width {f : ℕ → ℕ} {N : ℕ} (hf : Flow f N)
-    (long : LongLinks f N) : False := by
-  obtain ⟨a,ha,g,before,after_,distinct⟩ := enclosing hf long (N+1) 0
-  exact cut_bound hf ha g (fun i hi => after_ i (by omega))
-    (fun i hi => before i (by omega))
-    (fun i hi j hj => distinct i (by omega) j (by omega))
+
+theorem finite_width (hf : Flow f N) (long : LongLinks f N) : False := by
+  obtain ⟨d,short⟩ := hf.short_windows
+  obtain ⟨k,_,hit⟩ := long d
+  obtain ⟨a,ha,near⟩ := short k
+  obtain ⟨t,lo,hi,far⟩ := hit a ha
+  exact far.not_ge (near t lo hi).1
 end FiniteWidth
 lemma finite_repeat (α : Type) [Fintype α] (g : ℕ → α) :
     ∃ i j, i < j ∧ j ≤ Fintype.card α ∧ g i = g j := by
@@ -785,40 +770,72 @@ theorem long_of_local [Fintype α]
   intro u hu
   rw [show a+i+u+(j-i) = a+j+u by omega]
   exact same u (by omega)
-theorem impossible [Fintype α] (ban : NoCube x N)
-    (backstep : ∀ t ≥ N, f t ≤ t)
-    (unique : ∀ t ≥ N, ∀ u ≥ N, f t = f u → t = u)
-    (rule : LocalRule x f N) : False :=
-  finite_width (f := f) (N := N) ⟨backstep,unique⟩ (long_of_local ban rule)
-theorem paid [Fintype α] (ban : NoCube x N) (pay : ℕ → Prop)
-    (backstep : ∀ t ≥ N, pay t → f t ≤ t ∧ pay (f t))
-    (unique : ∀ t ≥ N, ∀ u ≥ N, pay t → pay u → f t = f u → t = u)
-    (rule : ∀ d : ℕ, ∃ k : ℕ, ∀ a b, N+k ≤ a → N+k ≤ b →
-      (pay a → a ≤ f a+d) → (pay b → b ≤ f b+d) →
-      PastEq x a b k → x a = x b) : False := by
+
+/-- A source may be used by at most one target. Several sources can
+initially be available for the same target. -/
+structure Sources (pay : ℕ → Prop) (link : ℕ → ℕ → Prop) (N : ℕ) : Prop where
+  issue : ∀ a ≥ N, pay a → ∃ i, link a i
+  back : ∀ a i, N ≤ a → pay a → link a i → i ≤ a ∧ pay i
+  unique : ∀ a b i, N ≤ a → N ≤ b → pay a → pay b → link a i → link b i → a = b
+
+variable {pay : ℕ → Prop} {link : ℕ → ℕ → Prop}
+
+/-- Select the earliest allowed source at every event and keep all
+other positions fixed. The resulting injection preserves event status.
+Bounding a selected distance bounds every allowed distance there. -/
+theorem Sources.assign (h : Sources pay link N) :
+    ∃ f, Flow f N ∧ (∀ a ≥ N, pay (f a) ↔ pay a) ∧
+      ∀ a ≥ N, pay a → link a (f a) ∧ ∀ i, link a i → f a ≤ i := by
   classical
-  let g (t : ℕ) := if pay t then f t else t
-  apply impossible (f := g) ban
-  · intro t ht
-    by_cases pt : pay t
-    · simpa only [g,ite_eq_left pt] using (backstep t ht pt).1
-    · simp [g,pt]
-  · intro t ht u hu eq
-    by_cases pt : pay t
-    · by_cases pu : pay u
-      · exact unique t ht u hu pt pu (by simpa only [g,ite_eq_left pt,ite_eq_left pu] using eq)
-      · have e : f t = u := by simpa only [g,ite_eq_left pt,ite_eq_right pu] using eq
-        exact (pu (e ▸ (backstep t ht pt).2)).elim
-    · by_cases pu : pay u
-      · have e : t = f u := by simpa only [g,ite_eq_right pt,ite_eq_left pu] using eq
-        exact (pt (e.symm ▸ (backstep u hu pu).2)).elim
-      · simpa only [g,ite_eq_right pt,ite_eq_right pu] using eq
-  · intro d
-    obtain ⟨k,test⟩ := rule d
-    refine ⟨k,?_⟩
-    intro a b ha hb sa sb
-    exact test a b ha hb (fun h => by simpa only [g,ite_eq_left h] using sa)
-      (fun h => by simpa only [g,ite_eq_left h] using sb)
+  let f (a : ℕ) := if hit : N ≤ a ∧ pay a then Nat.find (h.issue a hit.1 hit.2) else a
+  have yes (a : ℕ) (ha : N ≤ a) (pa : pay a) :
+      link a (f a) ∧ ∀ i, link a i → f a ≤ i := by
+    unfold f
+    rw [dite_eq_left (And.intro ha pa)]
+    exact ⟨Nat.find_spec _,fun _ => Nat.find_min' _⟩
+  have no (a : ℕ) (pa : ¬ pay a) : f a = a := dite_eq_right (fun h => pa h.2)
+  have fixed (a : ℕ) (ha : N ≤ a) : pay (f a) ↔ pay a := by
+    by_cases pa : pay a
+    · exact iff_of_true (h.back a _ ha pa (yes a ha pa).1).2 pa
+    rw [no a pa]
+  refine ⟨f,⟨?_,?_⟩,fixed,yes⟩
+  · intro a ha
+    by_cases pa : pay a
+    · exact (h.back a _ ha pa (yes a ha pa).1).1
+    exact (no a pa).le
+  intro a ha b hb eq
+  have same : pay a ↔ pay b := by rw [← fixed a ha,← fixed b hb,eq]
+  by_cases pa : pay a
+  · have left := (yes a ha pa).1
+    rw [eq] at left
+    exact h.unique _ _ _ ha hb pa (same.mp pa) left (yes b hb (same.mp pa)).1
+  rwa [no a pa,no b (mt same.mpr pa)] at eq
+
+/-- Sufficiently late events are all used, even if the allowed source
+was not specified uniquely. -/
+theorem Sources.saturation (h : Sources pay link N) :
+    ∃ L, ∀ i ≥ L, pay i → ∃ a ≥ N, pay a ∧ link a i := by
+  obtain ⟨f,moves,keep,first⟩ := h.assign
+  obtain ⟨L,cover⟩ := moves.onto_tail
+  refine ⟨L,fun i hi pi => ?_⟩
+  obtain ⟨a,ha,rfl⟩ := cover i hi
+  have pa := (keep a ha).mp pi
+  exact ⟨a,ha,pa,(first a ha pa).1⟩
+
+/-- On a finite cube-free alphabet, bounded links cannot determine
+the next symbol from a fixed length of history. -/
+theorem Sources.impossible [Fintype α] (h : Sources pay link N) (ban : NoCube x N)
+    (rule : ∀ d : ℕ, ∃ k : ℕ, ∀ a b, N+k ≤ a → N+k ≤ b →
+      (pay a → ∀ i, link a i → a ≤ i+d) → (pay b → ∀ i, link b i → b ≤ i+d) →
+      PastEq x a b k → x a = x b) : False := by
+  obtain ⟨f,moves,_,first⟩ := h.assign
+  apply finite_width moves
+  apply long_of_local ban
+  intro d
+  obtain ⟨k,test⟩ := rule d
+  refine ⟨k,fun a b ha hb sa sb => test _ _ ha hb ?_ ?_⟩
+  · exact fun pa i v => sa.trans (Nat.add_le_add_right ((first a (by omega) pa).2 i v) d)
+  exact fun pb i v => sb.trans (Nat.add_le_add_right ((first b (by omega) pb).2 i v) d)
 end EventWidth
 end OMA.F1
 

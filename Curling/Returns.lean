@@ -1579,6 +1579,26 @@ lemma Spells.past (h : Spells w e x) (ha : k ≤ a) (hb : k ≤ b)
       rwa [show e (a-(k+1))+(e a+i-e (a-(k+1))) = e a+i by omega,
         show e (b-(k+1))+(e a+i-e (a-(k+1))) = e b+i by omega] at eq
     exact match_ i (by omega) hi
+/-- A cube accounting for a discrepancy must reach beyond the shared
+history. This applies to the two station cases with the same offset. -/
+lemma Spells.conflict {s : ℤ} (word : Spells w e x) (v : Actual w B M)
+    (step : StrictMono e) (start : B ≤ e 0) (ha : k ≤ a) (hb : k ≤ b)
+    (past : PastEq x a b k) (nn : 0 ≤ s) (same : Block w w (e a) (e b) s)
+    (low : w (e b+s) = 2) (cube : CuAt w (e a+s) p)
+    (room : e (a-k) ≤ e a+s-3*p) : False := by
+  obtain ⟨len,tail⟩ := word.past ha hb past
+  have cp : Tail w w (e a+s) (e b+s) (3*p) := by
+    intro z l r
+    rw [add_assoc,add_assoc]
+    by_cases pos : 0 ≤ s+z
+    · exact same _ pos (by omega)
+    exact tail _ (by omega) (by omega)
+  have := start.trans (step.monotone (Nat.zero_le (b-k)))
+  have := step.monotone (show b-k ≤ b by omega)
+  have := v.bp
+  have := v.force _ _ (by omega) (by omega) (cp.cube cube le_rfl)
+  omega
+
 structure Lower (w : Line) (e t : ℕ → ℤ) (a b : ℕ) : Prop where
   nonneg : e a ≤ t a
   same : Block w w (e a) (e b) (t a-e a)
@@ -1595,21 +1615,32 @@ lemma Receipt.conflict (u : Receipt w e t src pay B a i)
     (hb : k+1 ≤ b) (near : a ≤ i+k) (fork : Lower w e t a b) : False := by
   obtain ⟨p,exit_,_,eq⟩ := u.exit
   have early := step.monotone (show a-(k+1) ≤ i-1 by omega)
-  have room := u.room
-  have lo := fork.nonneg
-  have left := start.trans (step.monotone (Nat.zero_le (b-(k+1))))
-  have right := start.trans (step.monotone (Nat.zero_le b))
-  obtain ⟨span,tail⟩ := word.past ha hb match_
-  have both : Tail w w (t a) (e b+(t a-e a)) (3*p) := by
-    intro z l r
-    rw [add_assoc,show t a+z = e a+(t a-e a+z) by omega]
-    by_cases pos : 0 ≤ t a-e a+z
-    · exact fork.same _ pos (by omega)
-    exact tail _ (by omega) (by omega)
-  have := v.bp
-  have high := v.force _ _ (by omega) (by omega) (both.cube exit_.least.1 le_rfl)
-  have := fork.low
-  omega
+  have := u.room
+  have := fork.nonneg
+  exact word.conflict (s := t a-e a) (p := p) v step start ha hb match_ (by omega) fork.same fork.low
+    (by rw [show e a+(t a-e a) = t a by omega]; exact exit_.least.1) (by omega)
+
+/-- The label identifying the source can vary between applications.
+The rule transferring a short receipt needs only the last common symbol. -/
+theorem no_receipts [Fintype α] {link : ℕ → ℕ → Prop}
+    (v : Actual w B M) (step : StrictMono e) (start : B ≤ e 0)
+    (word : Spells w e x) (ban : NoCube x n) (h : Sources pay link n)
+    (bill : ∀ a i, n ≤ a → pay a → link a i → Receipt w e t src pay B a i)
+    (differs : ∀ a b, n < a → n < b → x (a-1) = x (b-1) → x a ≠ x b →
+      (pay a ∧ Lower w e t a b) ∨ (pay b ∧ Lower w e t b a)) : False := by
+  apply h.impossible ban
+  intro d
+  refine ⟨d+1,?_⟩
+  intro a b ha hb sa sb past
+  by_contra ne
+  rcases differs a b (by omega) (by omega) (past 0 (by omega)) ne with ⟨pa,l⟩|⟨pb,l⟩
+  · obtain ⟨i,u⟩ := h.issue a (by omega) pa
+    exact (bill a i (by omega) pa u).conflict v step start word past
+      (by omega) (by omega) (sa pa i u) l
+  obtain ⟨i,u⟩ := h.issue b (by omega) pb
+  exact (bill b i (by omega) pb u).conflict v step start word past.symm
+    (by omega) (by omega) (sb pb i u) l
+
 structure Charges (w : Line) (e t src : ℕ → ℤ) (x : ℕ → α)
     (pay : ℕ → Prop) (B : ℤ) (n : ℕ) : Prop where
   step : StrictMono e
@@ -1632,29 +1663,9 @@ lemma Charges.unique (h : Charges w e t src x pay B n) (v : Actual w B M)
   exact h.locate a b ha hb pa pb (f.same_tail g v late (eq.trans other.symm) lo low same)
 theorem Charges.impossible [Fintype α] (h : Charges w e t src x pay B n)
     (v : Actual w B M) : False := by
-  classical
-  have one (a : ℕ) (lower : n ≤ a) (hit : pay a) :
-      ∃ i, Receipt w e t src pay B a i := by
-    exact h.issue _ lower hit
-  choose! f bill using one
-  apply OMA.F1.EventWidth.paid (f := f) h.ban pay
-  · intro a ha pa
-    have u := bill a ha pa
-    exact ⟨u.prior,u.occupied⟩
-  · intro a ha b hb pa pb eq
-    have u := bill a ha pa
-    rw [eq] at u
-    exact h.unique v ha hb pa pb u (bill b hb pb)
-  intro d
-  refine ⟨d+1,?_⟩
-  intro a b ha hb sa sb same
-  by_contra ne
-  have prev : x (a-1) = x (b-1) := same 0 (by omega)
-  rcases h.differs a b (by omega) (by omega) prev ne with ⟨pa,l⟩|⟨pb,l⟩
-  · exact (bill a (by omega) pa).conflict v h.step h.start h.spell same
-      (by omega) (by omega) (sa pa) l
-  exact (bill b (by omega) pb).conflict v h.step h.start h.spell same.symm
-    (by omega) (by omega) (sb pb) l
+  have links : Sources pay (Receipt w e t src pay B) n :=
+    ⟨h.issue,fun _ _ _ _ u => ⟨u.prior,u.occupied⟩,fun _ _ _ => h.unique v⟩
+  exact no_receipts v h.step h.start h.spell h.ban links (fun _ _ _ _ u => u) h.differs
 end F1Rows
 end OMA.CurlingProof
 

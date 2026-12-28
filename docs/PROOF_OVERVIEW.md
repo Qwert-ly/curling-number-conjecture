@@ -21,7 +21,7 @@ case we finally count where those journeys get their earlier copies.
 | Integer entries | How far back must a disagreement reach? | A long cube on the side that writes 3 (§§1–2). |
 | Recurring words | How large can a word be if every ending square copies it intact? | Descent on a circle, then a maximal pair of markers (§§3–4). |
 | Journeys | Can each marker be visited twice in succession? | Forced cycles in H1 and preference comparisons in H2 (§§5–6). |
-| Sources of copies | How many assignments can span the same cut? | Two incompatible counts (§7). |
+| Sources of copies | How far can every return have to look back? | Arbitrarily long intervals with bounded distances contradict local determinism (§7). |
 
 The guide works out several steps in full. Links lead to the interval
 comparisons, case splits and finite certificates in Lean.
@@ -142,7 +142,7 @@ every test that could force 4 or more. Such a test cannot cross their
 most recent 2. At a disagreement the outputs are therefore **2 and 3**.
 If the common ending has length $h$, every cube on the 3 side has
 period $p$ with $3p>h$, or it would be visible on both sides.
-See [`LocalRule.mismatch`](../Curling/Periods.lean#L222) and [`Actual.mismatch`](../Curling/Descent.lean#L104).
+See [`LocalRule.mismatch`](../Curling/Periods.lean#L222) and [`Actual.mismatch`](../Curling/Descent.lean#L109).
 
 ## 3. Finding blocks that a square must copy intact
 
@@ -171,7 +171,7 @@ $$
 
 Here $K$ bounds the size of a marker on an assumed infinite escape.
 It gives no estimate of the wait for 1. See [`EventuallyHard`](../Curling/Markers.lean#L236),
-[`cutoff`](../Curling/Wheel.lean#L971) and [`Actual.eventual_boundDirect`](../Curling/Protocol.lean#L121).
+[`cutoff`](../Curling/Wheel.lean#L979) and [`Actual.eventual_boundDirect`](../Curling/Protocol.lean#L106).
 
 
 ### Why the proof goes round a circle
@@ -192,7 +192,7 @@ gives room for that ending inside a single turn.
 One cannot simply join the two ends of an arbitrary block. The proof
 chooses an earliest suitable covering cube. If a 3 inside the last turn
 lacked its required shorter witness, the missing witness would supply an
-earlier candidate. This is the point of [`Actual.lift`](../Curling/Descent.lean#L64).
+earlier candidate. This is the point of [`Actual.lift`](../Curling/Descent.lean#L79).
 The resulting circle has least circumference $Q$ and three consecutive
 turns witnessed on the line. Its rule tests repetitions of period
 strictly less than $Q$. A whole turn would make every position
@@ -205,32 +205,45 @@ The inherited rule already controls cubes and higher powers. The proof
 uses the locations where shifted copies disagree, the bounded gaps
 between 2s and the actual observations on the line to exclude a hole
 on a sufficiently large circle. The technical comparison is
-[`observed_holeless`](../Curling/Wheel.lean#L546). Its application, [`History.closed`](../Curling/Wheel.lean#L981),
+[`observed_holeless`](../Curling/Wheel.lean#L546). Its application, [`History.closed`](../Curling/Wheel.lean#L989),
 requires both the circular rule and the evidence that this circle
 occurred. This is where the large cutoff is used.
 
-**Descend in circumference.** Assume $U$ remains hard on this circle.
-An ending square copies $U$ intact. Follow the two copies to their
-first disagreement in the circular word. They must differ because the
-shift is less than its least period $Q$. The matching segment now
-forces a cube on one side. If that cube had period less than $|U|$,
-its overlap with $U$, possibly after shifting one turn, would already
-exhibit a forbidden short square. This is [`Hard.period`](../Curling/Descent.lean#L150).
+**Use one smaller circle for all hard words.** At every 3 take the
+least period of a proper cube that explains it. Let $P$ be the largest
+of those least periods. For a large observed circle,
+[choose a cube at this scale](../Curling/Periods.lean#L587) ending at
+$b$. Its root gives a legal circle of circumference $P$ with
+[$5P<2Q$](../Curling/Periods.lean#L581).
 
-Extract a smaller circle from this cube. The construction carries along
-an occurrence of $U$, and any shorter square on the new circle would
-transfer back through the three copies. Thus hardness persists and the
-new circumference $Q'$ satisfies
+Why can we choose the cube before specifying the hard word? Two
+different phases sharing at least $B$ letters of history eventually
+disagree. A cube on the higher side gives their shared history
+[a period at most $P$](../Curling/Periods.lean#L705). In particular,
+a shortest proper square has period $q<2P$. Otherwise the last $2P$
+letters of its two halves would give a shorter square. For a cut
+$j$ at or after $b$, a shortest square cannot extend left of the
+chosen cube. Crossing its left boundary would force a nontrivial
+rotation of its primitive root to agree with the whole root.
+This is [visibility](../Curling/Wheel.lean#L1010).
 
-$$
-|U|\le Q'<Q.
-$$
+Now take any hard word $U$ of length $m$. Find its first occurrence
+starting at or after $b-3P$ in the periodic word. If this occurrence
+ends past $b$, the visible square there has period $q$ at least $m$ by
+hardness. Shifting $U$ back by $q$ gives an earlier occurrence still
+starting at or after $b-3P$. Thus [the chosen cube contains
+$U$](../Curling/Descent.lean#L166). Its period forces
+[$m$ to be at most $P$](../Curling/Descent.lean#L155). Any shorter
+square at a copy of $U$ on the smaller circle would fit into three
+turns and transfer back. Hence [every hard word survives the same
+descent](../Curling/Descent.lean#L194).
 
-This is [`Hard.descend`](../Curling/Descent.lean#L157). Continuing would give a strictly
-decreasing sequence of positive integers. So there was a short square
-after all. Finally [`Actual.late_completion`](../Curling/Protocol.lean#L85) transports such
-a square back to the line **beyond any prescribed cutoff**. That last
-quantifier is exactly what rules out eventual hardness.
+As long as $m$ exceeds the cutoff, the argument repeats on a strictly
+smaller observed circle. This proves
+[`History.hard_bound`](../Curling/Descent.lean#L205).
+Finally [`Actual.late_completion`](../Curling/Protocol.lean#L85)
+transports a short square back to the line **beyond any prescribed
+cutoff**. That last quantifier rules out eventual hardness.
 
 ### A useful failed shortcut
 
@@ -248,7 +261,7 @@ We need two recurrent hard words $A,C$ ending in 2, with all occurrences
 of the two kinds disjoint. Call them **markers**. If values at least 4
 keep returning, the argument produces `32` and `42`. In the binary case a
 separate analysis of short patterns supplies a pair. See
-[`Actual.wide_pair`](../Curling/Protocol.lean#L242) and [`Actual.binary_start`](../Curling/Protocol.lean#L341).
+[`Actual.wide_pair`](../Curling/Protocol.lean#L227) and [`Actual.binary_start`](../Curling/Protocol.lean#L326).
 
 In the binary argument, suppose the required pair never occurs. Six
 possible beginnings can then be ruled out by extending a recurrent word
@@ -296,7 +309,7 @@ origin past the exceptional occurrences of words of length at most $2K$.
 There are only finitely many such words. Moving the origin must preserve
 the square and cube tests on the subsequent history, including tests
 that used to straddle the origin. This is proved by
-[`Actual.recropDirect`](../Curling/Protocol.lean#L43) and [`Actual.stableDirect`](../Curling/Protocol.lean#L135).
+[`Actual.recropDirect`](../Curling/Protocol.lean#L43) and [`Actual.stableDirect`](../Curling/Protocol.lean#L120).
 It lets us compare a pair with competitors whose hardness and separation
 have only been established sufficiently late.
 
@@ -332,7 +345,7 @@ counts and lengths, with a way to recover actual equalities of words.
 Read the successive markers while ignoring the intervening letters.
 In **H1**, one marker, say $C$, never occurs twice in a row sufficiently
 late. It still occurs infinitely often. In **H2**, both $AA$ and $CC$
-occur arbitrarily late. The formal split is [`Actual.protocol`](../Curling/Protocol.lean#L318).
+occur arbitrarily late. The formal split is [`Actual.protocol`](../Curling/Protocol.lean#L303).
 These are the station cases of [R3](R3_MAP.md).
 
 ### A common overlap argument for H1 and H2
@@ -385,9 +398,9 @@ and $n<3h$. Then $3h\le n+r$ forces $n=3h-1$ and $r=1$. The
 and show why the prohibition on three equal labels is needed.
 
 In H1 this removes the separate case analysis for [two placements of
-the low labels](../Curling/Traces.lean#L2720) in groups of three.
+the low labels](../Curling/Traces.lean#L2602) in groups of three.
 In H2 the [six-letter](../Curling/Mixed.lean#L458),
-[seven-letter](../Curling/Mixed.lean#L3180) and [variable-length](../Curling/Mixed.lean#L2941)
+[seven-letter](../Curling/Mixed.lean#L3185) and [variable-length](../Curling/Mixed.lean#L2946)
 patterns use the same argument.
 
 **Why only one exceptional label?** In `X | A B A B C | A B A B` the
@@ -405,8 +418,8 @@ The seventh letter $D$ is present only in the longer version.
 
 | Case | Cycle | Equal neighbouring pairs, including the join |
 | --- | --- | ---: |
-| [H1, high turn](../Curling/Maximum.lean#L2176) | `R A B A B A [D]` | 0 |
-| [H1, final turn](../Curling/Cycles.lean#L1414) | `R A B A B B [D]` | 1 |
+| [H1, high turn](../Curling/Maximum.lean#L2178) | `R A B A B A [D]` | 0 |
+| [H1, final turn](../Curling/Cycles.lean#L1393) | `R A B A B B [D]` | 1 |
 | [H2, one switch](../Curling/Mixed.lean#L458) | `R A A B A A [D]` | 2 |
 
 The last column is invariant under rotations, reflections and bijective
@@ -420,7 +433,7 @@ $p$ is at least three, the compared positions cover the final
 $3p-1-r\ge7$ letters. This includes that $R$, and a partner of $R$
 forces $p=h$. Equivalently, if $p\ne h$ and the last $R$ is at $k$,
 then $k+3p\le n+r\le k+8$. Hence $p=2$ and the final four letters
-must be $U,V,U,V$. This is [`Test.shortSquare`](../Curling/Maximum.lean#L2024).
+must be $U,V,U,V$. This is [`Test.shortSquare`](../Curling/Maximum.lean#L2026).
 
 The first row admits `ABAB` and `BABA`. Its clipping rule rules out
 both clipped copies, leaving $n-k=6$ and $r=0$. The second row admits
@@ -499,19 +512,19 @@ is the smallest integer label.
 The proof excludes $z=m$. Starting with a recurrent $m,z$ and
 following the preferred continuation exposes a first rise to $v>z$.
 To compare two competing continuations, we need an occurrence of $v$
-past a given cutoff. [Recurrence of $v$](../Curling/Maximum.lean#L1261)
+past a given cutoff. [Recurrence of $v$](../Curling/Maximum.lean#L1263)
 gives just that, whether $v=m$ or $v<m$. We can therefore [locate the
-first differing piece](../Curling/Maximum.lean#L856) and [trace the
+first differing piece](../Curling/Maximum.lean#L858) and [trace the
 intermediate labels](../Curling/FirstRise.lean#L189) in one argument.
 
 The case $v=m$ takes four separate arguments about terminal pairs,
 lower jumps and intermediate or steep configurations. They use
 comparisons of rotations and of copies cut by a return boundary.
-See [`firstRise`](../Curling/Routes.lean#L2410), [`noLast`](../Curling/Maximum.lean#L3334) and the
+See [`firstRise`](../Curling/Routes.lean#L2410), [`noLast`](../Curling/Maximum.lean#L3336) and the
 [four subsidiary cases](R3_MAP.md).
 
 This leaves $z<v<m$. At a doubled $v$ the relevant next label $b$
-can only be $m$ or a fixed value below $z$ ([`finalTwo`](../Curling/Cycles.lean#L772)).
+can only be $m$ or a fixed value below $z$ ([`finalTwo`](../Curling/Cycles.lean#L751)).
 Further comparisons force one of two repetitions.
 
 ```text
@@ -529,16 +542,16 @@ Why do the periods six and seven admit a common proof? Write $P$ for
 the period and number the positions from zero. Allow one exceptional
 initial label. The periodic part starts at position 1, and its first $m$
 is at position $d$. Suppose the observed word first differs from the
-predicted one at position $n$. The [comparison of overlapping copies](../Curling/Cycles.lean#L1414)
+predicted one at position $n$. The [comparison of overlapping copies](../Curling/Cycles.lean#L1393)
 leaves two possibilities for a competing copy of period at least two.
 A clipped copy of period two can reach the second $v$ in the final $vv$,
-which the [local transition rule](../Curling/Cycles.lean#L1264) handles.
+which the [local transition rule](../Curling/Cycles.lean#L1243) handles.
 The boundary case has $n=3P-1$ and $d=P-2$. Then position $n-1$ is
 $d+2P$, an $m$. In precisely these cases we already know that $m$
-must be followed by $z$, so [the supposed difference vanishes](../Curling/Cycles.lean#L1532).
+must be followed by $z$, so [the supposed difference vanishes](../Curling/Cycles.lean#L1511).
 This accounts for both offsets, 4 and 5, in the same calculation.
 
-See [`noSix`](../Curling/Cycles.lean#L1747), [`noSevenEnd`](../Curling/Cycles.lean#L1203) and the short assembly
+See [`noSix`](../Curling/Cycles.lean#L1726), [`noSevenEnd`](../Curling/Cycles.lean#L1182) and the short assembly
 [`Isolated.no_isolated`](../Curling/Termination.lean#L18).
 
 
@@ -559,7 +572,7 @@ seen on a hypothetical orbit. A given seed still determines every move.
 | Stay | Stay | Comparing the repeated visits forces at least one switch ([`one_switch`](../Curling/Switch.lean#L86)). |
 | Switch | Stay | The one-switch argument splits into upper and low exits ([`Both.oneSwitch`](../Curling/Cycles.lean#L55)). |
 | Stay | Switch | Exchange $A$ and $C$ in the preceding argument. |
-| Switch | Switch | Compare the maximum run lengths in the two directions ([`noSwitchPair`](../Curling/Certificates.lean#L1943)). |
+| Switch | Switch | Compare the maximum run lengths in the two directions ([`noSwitchPair`](../Curling/Certificates.lean#L473)). |
 
 There are four leaves in the H2 submission. Symmetry identifies the two
 mixed rows of this table, then the upper and low exits receive separate
@@ -567,7 +580,7 @@ proofs.
 
 Here is one example of how the proof avoids checking similar words
 separately. In a case with unequal run bounds, [six short lists of run
-lengths](../Curling/Projection.lean#L2456) have the form $2^a\,1\,2^4\,m$
+lengths](../Curling/Projection.lean#L2439) have the form $2^a\,1\,2^4\,m$
 with $0\le a\le5$ and $m>2$. Here powers denote repetition. Could the
 first $q$ entries agree with the next $q$, as far as both lists extend,
 for an even $q$ between 4 and the length minus one? For $q=4$ the lone
@@ -576,86 +589,57 @@ This rules out every such comparison in all six lists.
 
 ### When both prefer switching
 
-Focus on the subcase in which both maximum run lengths are two.
-Encode a return from $A$ to $A$ by how many $C$ markers intervene.
-For instance, `2 1 0` spells `A C C A C A A`. Zero means that two visits to
-$A$ are consecutive. The two run bounds keep this alphabet to $0,1,2$.
+Let $D_i$ count visits to $C$ between successive visits to $A$. There
+is also a second sequence with the roles reversed. The two sequences
+index the **same visits** in different ways. Comparing them produces
+a symmetry that a single list of counts does not record.
 
-**Why we can start again.** Suppose a finite word of counts occurs arbitrarily
-late. It has at least one next count that also occurs arbitrarily late
-after it. Among those continuations, choose one of least price in the
-ordering already proved for the return words. Repeat until the word has
-36 counts. The [extension lemma](../Curling/Certificates.lean#L1833)
-checks the price condition only on the newly chosen counts. It would be
-incorrect to require a previously observed seed to have made those choices.
+The proof first [bounds the maximum count](../Curling/RunOverlap.lean#L529).
+A larger maximum $m$ would force a recurrent start $m,1,0$,
+[already excluded](../Curling/RunOverlap.lean#L516). One useful
+alignment trick here is to compare words that have a unique initial
+double $C$. Their [overlaps](../Curling/RunOverlap.lean#L61) constrain
+the fourth letter independently of the lengths of the runs.
+[Changing stations](../Curling/RunOverlap.lean#L641) supplies the
+same hypotheses in the other direction. Both maxima are two.
 
-Every factor of the resulting word also occurs arbitrarily late. Choose
-one such factor and repeat the argument. We lose the old context when
-we do this. In particular, two successive windows need not be parts of
-one longer observed stretch. That is enough because the
-[overlap theorem](../Curling/Certificates.lean#L1457) concerns two
-**recurrent** rigid words. It never asks them to occur side by side.
+Read $AA, ACA, ACCA$ as 0, 1, 2. Far enough along the tape a 2
+followed by a positive count forces [`212`](../Curling/Certificates.lean#L198).
+Now suppose we see `01`. Start at the $C$ immediately before this
+$AA$. The visits begin $CAACA$, so the other count starts with a 2
+followed by a positive count. The same rule gives $CAACACAAC$,
+which reads [`0110`](../Curling/Certificates.lean#L230) from the first $A$.
+The return order also forces a late `11` to have a 0 immediately before
+it. Putting the three cases together gives an
+[involution](../Curling/Certificates.lean#L272).
 
-**Eight possibilities.** A count of 2 recurs. Starting there, the
-[kernel check](../Curling/Certificates.lean#L1309) proves that every word
-selected by the procedure belongs to [this list](../Curling/Certificates.lean#L1299).
-The table gives the next seed, in list order. A shift keeps just the last
-35 counts and applies the extension lemma again.
+| Left neighbor | Middle | Right neighbor |
+| ---: | ---: | ---: |
+| 0 | 1 | 1 |
+| 1 | 1 | 0 |
+| 2 | 1 | 2 |
 
-| Initial candidate | Recurrent factor | Shifts after growing the factor to 36 | Reason for rejection |
-| --- | --- | ---: | --- |
-| 1, 2 | `020`, `02120` | 2 | Two incompatible rigid words |
-| 3, 4 | `010` | 1 | The last 35 counts have no legal continuation |
-| 5, 7 | `012` | 0 | No continuation reaches 36 |
-| 6, 8 | `201102`, `202` | 1 | Two incompatible rigid words |
+Take a sufficiently late stay $D_n=0$. Its comparison with an
+ordinary return produces a cube at the first disagreement. The
+comparison cannot be clipped on the left. If $q$ is its period in
+returns, then [one period back](../Curling/Certificates.lean#L332)
+we must have $D_{n-q}=1$. For $q=1$ the previous two entries agree,
+and only 1 can repeat immediately. For $q$ at least two, the two
+entries just before each fork agree across the copies. If the
+immediately preceding entry were 1, the involution would force the
+same continuation at both forks. A preceding 0 would repeat at $n$.
+A preceding 2 rules out an earlier continuation of 2, leaving 1.
 
-For example, in candidate 1 the first rigid word has 30 marker letters.
-It starts one letter into the spelling of 15 counts beginning at
-zero-based position 12. Restart at `020`, at position 23. Extend it and
-shift twice. The last window supplies a rigid word of 35 letters, starting
-one letter into the spelling of 17 counts at position 19. Each possible
-overlap in either order forces some position to be both $A$ and $C$.
-This would give a pair of markers with larger total length than the
-maximal pair. [The Lean proof](../Curling/Certificates.lean#L1858)
-checks both coordinates and all eight exclusions.
-
-Candidates 1, 2, 6 and 8 use just one pair of rigid words up to an
-exchange of $A$ and $C$. The [two pairs](../Curling/Certificates.lean#L1490)
-are bitwise complements at lengths 30 and 35, including leading zeros.
-Their positions in the corresponding windows still need separate checks.
-
-**What the bound measures.** The original calculation used one window of
-65 returns. At 64 two candidates still pass its overlap test. The revised
-argument uses several windows, each of length at most 36. This measures
-the longest history needed in this branch. It gives no bound on the number
-of moves until a 1 appears or on the total number of checks.
-
-A useful test case is the periodic repetition of `212120110110`.
-Up through length 35, every phase satisfies the order test, every
-shorter factor admits a legal next count on the cycle, and the ten rigid
-words found across the windows are mutually compatible. At 36 each phase
-contains a cube. A [separate Lean check](../scripts/Window35.lean) and
-an [independent Python check](../scripts/check_return_windows.py)
-reproduce these observations. This is a limitation of those local tests.
-The periodic word is an artificial sequence of counts, with no claim
-that an actual orbit realizes it.
-
-Would the same test detect it sooner when run from the other marker?
-Expand each count $j$ to $AC^j$. One full turn, split at its midpoint,
-reads
-
-```text
-A C C A C A C C A C A C
-C A A C A C A A C A C A
-```
-
-Moving twelve letters forward exchanges the markers. Counting the $A$'s
-between successive $C$'s from the first $C$ gives `011011021212`,
-a left rotation of the original counts by five. Both
-[identities](../scripts/Window35.lean#L47) hold exactly. Applying
-the same count tests independently in both directions at every phase
-therefore gives the same windows. This leaves open the possibility of
-a stronger condition involving both directions at once.
+The **source** of this stay is farther back. At $n-3q$ there is
+[another stay at $A$](../Curling/Certificates.lean#L402). If that
+earlier stay ends at tape position $u$, the cube begins at
+$u-(T-s)$, where $T$ is the duration of an ordinary return and $s$
+the delay to the first disagreement. These two constants can depend
+on the station. Count $CC$ from $C$ in exactly the same way. The two
+families use disjoint sources on the [common tape](../Curling/Conservation.lean#L44).
+The [assignment argument](../Curling/Mixed.lean#L2532) of §7 now
+applies. There is no need to synchronize the two return indices or
+enumerate long windows of counts.
 
 ### When only one direction prefers switching
 
@@ -680,8 +664,8 @@ $0,1,2,3$ intervening $C$ markers. The `J` and `D` cases require an
 earlier source. The other two can serve as their own sources.
 The enforced adjacency of `D` and `N` is one of the extra constraints
 used in proving that these assignments do not collide. See
-[`sourceJ`](../Curling/Switch.lean#L2162), [`sourceD`](../Curling/Switch.lean#L2191), [`Bill.unique`](../Curling/Switch.lean#L2052) and
-[`four`](../Curling/Mixed.lean#L3764). Different subcases require different comparisons.
+[`sourceJ`](../Curling/Switch.lean#L2157), [`sourceD`](../Curling/Switch.lean#L2186), [`Bill.unique`](../Curling/Switch.lean#L2052) and
+[`four`](../Curling/Mixed.lean#L3769). Different subcases require different comparisons.
 The following counting lemma explains why this effort pays off.
 
 ## 7. Counting arrows across one cut
@@ -701,7 +685,7 @@ The first condition follows by decoding repeated journeys and aligning
 their end with a generated 2. The third is a conditional statement
 about pairs of short arrows. The observer need not know the length of
 an arrow from its preceding symbols. See [`Coding.noCube`](../Curling/Returns.lean#L892),
-[`Flow`](../Curling/Markers.lean#L607) and [`LocalRule`](../Curling/Markers.lean#L758).
+[`Flow`](../Curling/Markers.lean#L607) and [`LocalRule`](../Curling/Markers.lean#L743).
 
 Draw the arrow $f(t)\longrightarrow t$. Put a vertical line just before $a\ge N$.
 
@@ -709,7 +693,7 @@ Draw the arrow $f(t)\longrightarrow t$. Put a vertical line just before $a\ge N$
 on the left. The $a-N$ targets from $N$ to $a-1$ already use that many
 distinct sources there. This leaves at most $N$ for all targets on
 the right. In particular an arrow pointing to itself uses one place
-without crossing anything. This is [`cut_bound`](../Curling/Markers.lean#L610).
+without crossing anything. See [`Flow.card_holes`](../Curling/Markers.lean#L631).
 
 **Long arrows must end in every sufficiently long interval.**
 Fix $d$, take $k$ from the third condition and set $D=s^k$. Suppose
@@ -725,21 +709,28 @@ and $D$. The short-arrow rule forces the next two symbols to agree,
 then the next two, and so on while both positions remain in the
 interval. If the first two windows start at offsets $i<j\le D$,
 then $i+3p=j+2p\le3D$. There is room for a cube. This proves
-[`long_of_local`](../Curling/Markers.lean#L761).
+[`long_of_local`](../Curling/Markers.lean#L746).
 
-**Make the crossings simultaneous.** Arbitrarily long arrows alone
-would not be enough. They could be disjoint. Take $N+1$ adjacent
-intervals of length $L(d)$ and select a long arrow ending in each.
-At most $N$ cross the left boundary of the union. One arrow therefore
-lies wholly inside and has at least $d$ positions strictly between its
-endpoints.
+**Find long intervals of short arrows.** For $a$ at least $N$, let
+$H(a,b)$ be the set of positions below $a$ still unused by targets
+in $[N,b)$. It grows with $a$ and shrinks with $b$. On the diagonal
+its size is exactly $N$.
 
-Set $R_0=1$ and $R_{j+1}=(N+1)L(R_j)$. Start with a late interval of
-length $R_{N+1}$. The preceding construction gives an internal arrow
-whose interior contains an interval of length $R_N$. Repeat inside
-it. After $N+1$ steps a line through the innermost interval intersects
-all $N+1$ arrows, contradicting the upper bound.
-This is [`finite_width`](../Curling/Markers.lean#L726).
+Choose the least uniform upper bound $r$ for the sizes of
+$H(a,a+d)$, allowing the delay $d$ to vary, and fix a delay attaining
+it. For any $k$, some $H(a,a+k+d)$ still has size $r$, since otherwise
+the larger delay would improve the bound. For every $b$ from $a$ to
+$a+k$, the set $H(b,b+d)$ contains that same set and has size at most
+$r$. Hence all these sets [are equal](../Curling/Markers.lean#L665).
+
+For any $t$ from $a+d$ up to but excluding $a+k$, a source
+$f(t)<t-d$ would be unused at the cut $t-d$ with delay $d$, yet used
+by the final cut. Conversely, $t$ cannot remain unused at the cut
+$t+1$ with delay $d$, since the common set lies below $a$. Thus on
+[arbitrarily long intervals](../Curling/Markers.lean#L687) every
+target has a source within $d$ steps and every source has a target
+within $d$ steps. The first assertion alone contradicts the long-arrow
+requirement for this $d$. See [`finite_width`](../Curling/Markers.lean#L711).
 
 That contradiction closes the configurations admitting such a source
 map. The other return arguments complete the case split.

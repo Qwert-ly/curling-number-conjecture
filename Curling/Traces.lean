@@ -1502,10 +1502,8 @@ def Distinguish (w : Line) (C : Marker) (e : ℕ → ℤ) (B : ℤ)
     (pay : ℕ → Prop) (link : ℕ → ℕ → Prop) (a b : ℕ) : Prop :=
   pay a ∧ ∃ i, link a i ∧ Witness w C e B a b i
 structure Balance (w : Line) (C : Marker) (e : ℕ → ℤ) (B : ℤ)
-    (pay : ℕ → Prop) (link : ℕ → ℕ → Prop) (N : ℕ) : Prop where
-  issue : ∀ a, N ≤ a → pay a → ∃ i, link a i
-  back : ∀ a i, N ≤ a → pay a → link a i → i ≤ a ∧ pay i
-  unique : ∀ a b i, N ≤ a → N ≤ b → pay a → pay b → link a i → link b i → a = b
+    (pay : ℕ → Prop) (link : ℕ → ℕ → Prop) (N : ℕ) : Prop
+    extends Sources pay link N where
   differ : ∀ a b, N + 2 ≤ a → N + 2 ≤ b →
     weight e (a - 1) = weight e (b - 1) → weight e (a - 2) = weight e (b - 2) →
     weight e a ≠ weight e b →
@@ -1529,22 +1527,11 @@ lemma conflict (v : F3Trace.Window w C e a j p s f B q r)
     (ha : k ≤ a) (hb : k ≤ b) (bound : 3 * p ≤ k)
     (same : PastEq (weight e) a b k) : False := by
   have spell : Spells w e (weight e) := fun i l => (h.literal i l).mpr
-  obtain ⟨len,match_⟩ := spell.past ha hb same
   have step := (h.spanBound (a - k) k).1
   rw [Nat.sub_add_cancel ha] at step
   have nn := fork.nn
-  have copy : Tail w w (e a + j) (e b + j) (3 * p) := by
-    intro t lo hi
-    rw [add_assoc,add_assoc]
-    by_cases late : 0 ≤ j + t
-    · exact fork.common _ late (by omega)
-    exact match_ _ (by omega) (by omega)
-  have start := h.good.trans (h.inc.monotone (Nat.zero_le (b - k)))
-  have bp := h.layout.actual.bp
-  have force := h.layout.actual.force _ _ (by omega) (by omega)
-    (copy.cube v.pay.witness.1 le_rfl)
-  have := fork.low
-  omega
+  exact spell.conflict h.layout.actual h.inc h.good ha hb same nn fork.common
+    fork.low v.pay.witness.1 (by omega)
 lemma shortConflict (v : Witness w C e B a b i) (near : a ≤ i + d)
     (ha : k ≤ a) (hb : k ≤ b) (size : 3 * (((d : ℤ) + 1) * (2 * B)).toNat ≤ k)
     (same : PastEq (weight e) a b k) : False := by
@@ -1558,28 +1545,11 @@ lemma shortConflict (v : Witness w C e B a b i) (near : a ≤ i + d)
   exact h.conflict g fork ha hb (by omega) same
 theorem impossible {pay : ℕ → Prop} {link : ℕ → ℕ → Prop}
     (law : Balance w C e B pay link N) : False := by
-  classical
-  let src (a : ℕ) := if hit : ∃ i, link a i then Nat.find hit else a
-  have chosen (a : ℕ) (ha : N ≤ a) (pa : pay a) : link a (src a) := by
-    have ex := law.issue a ha pa
-    unfold src
-    rw [dite_eq_left ex]
-    exact Nat.find_spec ex
-  have earliest (a i : ℕ) (edge : link a i) : src a ≤ i := by
-    have ex : ∃ j, link a j := ⟨i,edge⟩
-    unfold src
-    rw [dite_eq_left ex]
-    exact Nat.find_min' ex edge
   let x (i : ℕ) : Fin (2 * B).toNat := ⟨weight e i,by have := h.small i; omega⟩
   have ban : NoCube x N := by
     intro a _ p pos same
     exact h.cube_free a p pos (fun j l => congrArg Fin.val (same j l))
-  apply OMA.F1.EventWidth.paid (f := src) ban pay
-  · exact fun a ha pa => law.back a _ ha pa (chosen a ha pa)
-  · intro a ha b hb pa pb eq
-    have left := chosen a ha pa
-    rw [eq] at left
-    exact law.unique a b _ ha hb pa pb left (chosen b hb pb)
+  apply law.toSources.impossible ban
   intro d
   let k := 3 * (((d : ℤ) + 1) * (2 * B)).toNat + 2
   have large : 3 * (((d : ℤ) + 1) * (2 * B)).toNat ≤ k := by dsimp [k]; omega
@@ -1592,12 +1562,8 @@ theorem impossible {pay : ℕ → Prop} {link : ℕ → ℕ → Prop}
   by_contra ne
   rcases law.differ a b (by omega) (by omega) (cp 0 (by omega)) (cp 1 (by omega)) ne
     with ⟨pa,i,edge,v⟩ | ⟨pb,i,edge,v⟩
-  · have := earliest a i edge
-    have := sa pa
-    exact h.shortConflict v (by omega) (by omega) (by omega) large cp
-  have := earliest b i edge
-  have := sb pb
-  exact h.shortConflict v (by omega) (by omega) (by omega) large cp.symm
+  · exact h.shortConflict v (sa pa i edge) (by omega) (by omega) large cp
+  exact h.shortConflict v (sb pb i edge) (by omega) (by omega) large cp.symm
 end Stream
 end OMA.CurlingProof.Isolated
 
@@ -1989,91 +1955,6 @@ lemma keyedSplit (left : Key w C e B z a (weight e n))
 end Stream
 end OMA.CurlingProof.Isolated
 
-namespace OMA.CurlingFlow
-theorem onto_tail {N : ℕ} {f : ℕ → ℕ} (back : ∀ i, N ≤ i → f i ≤ i)
-    (inj : ∀ i j, N ≤ i → N ≤ j → f i = f j → i = j) :
-    ∃ L, ∀ a, L ≤ a → ∃ i, N ≤ i ∧ f i = a := by
-  classical
-  by_contra! bad
-  choose g hg using bad
-  let e : ℕ → ℕ := Nat.rec (g 0) (fun _ t => g (t + 1))
-  have step (i : ℕ) : e i < e (i + 1) := (hg (e i + 1)).1
-  have mono : StrictMono e := strictMono_nat_of_lt_succ step
-  have miss (i t : ℕ) (ht : N ≤ t) : f t ≠ e i := by
-    cases i with
-    | zero => exact (hg 0).2 t ht
-    | succ i => exact (hg (e i + 1)).2 t ht
-  let n := e N + N + 1
-  let h (i : ℕ) := if i ≤ N then e i else f (i - 1)
-  have small (i : ℕ) (hi : i ≤ n) : h i < n := by
-    dsimp [h]
-    split
-    · rename_i le
-      have := mono.monotone le
-      dsimp [n]
-      omega
-    have := back (i - 1) (by omega)
-    omega
-  let v : Fin (n + 1) → Fin n := fun i => ⟨h i.val,small i.val (by omega)⟩
-  have one : Function.Injective v := by
-    intro i j eq
-    have same : h i.val = h j.val := congrArg Fin.val eq
-    apply Fin.ext
-    unfold h at same
-    by_cases li : i.val ≤ N
-    · rw [ite_eq_left li] at same
-      by_cases lj : j.val ≤ N
-      · rw [ite_eq_left lj] at same
-        exact mono.injective same
-      rw [ite_eq_right lj] at same
-      exact False.elim (miss _ _ (by omega) same.symm)
-    rw [ite_eq_right li] at same
-    by_cases lj : j.val ≤ N
-    · rw [ite_eq_left lj] at same
-      exact False.elim (miss _ _ (by omega) same)
-    rw [ite_eq_right lj] at same
-    have := inj _ _ (by omega) (by omega) same
-    omega
-  have := Fintype.card_le_of_injective v one
-  simp at this
-theorem saturation {N : ℕ} (pay : ℕ → Prop) (edge : ℕ → ℕ → Prop)
-    (need : ∀ i, N ≤ i → pay i → ∃ a, edge i a)
-    (prior : ∀ i a, N ≤ i → pay i → edge i a → a ≤ i ∧ pay a)
-    (unique : ∀ i j a, N ≤ i → N ≤ j → pay i → pay j → edge i a → edge j a → i = j) :
-    ∃ L, ∀ a, L ≤ a → pay a → ∃ i, N ≤ i ∧ pay i ∧ edge i a := by
-  classical
-  have existsLink (i : ℕ) (late : N ≤ i) :
-      ∃ a, (pay i ∧ edge i a) ∨ (¬ pay i ∧ a = i) := by
-    by_cases ok : pay i
-    · obtain ⟨a,f⟩ := need i late ok
-      exact ⟨a,Or.inl ⟨ok,f⟩⟩
-    exact ⟨i,Or.inr ⟨ok,rfl⟩⟩
-  choose! f hf using existsLink
-  have back (i : ℕ) (hi : N ≤ i) : f i ≤ i := by
-    rcases hf i hi with ⟨p,h⟩|⟨_,h⟩
-    · exact (prior i _ hi p h).1
-    exact h.le
-  have inj (i j : ℕ) (hi : N ≤ i) (hj : N ≤ j) (eq : f i = f j) : i = j := by
-    rcases hf i hi with ⟨p,h⟩|⟨p,h⟩
-    · have occupied := (prior i _ hi p h).2
-      rw [eq] at h occupied
-      rcases hf j hj with ⟨q,g⟩|⟨q,g⟩
-      · exact unique i j _ hi hj p q h g
-      exact False.elim (q (g ▸ occupied))
-    rcases hf j hj with ⟨q,g⟩|⟨_,g⟩
-    · have occupied := (prior j _ hj q g).2
-      rw [← eq,h] at occupied
-      exact False.elim (p occupied)
-    exact h.symm.trans (eq.trans g)
-  obtain ⟨L,covers⟩ := onto_tail back inj
-  refine ⟨L,?_⟩
-  intro a la pa
-  obtain ⟨i,hi,rfl⟩ := covers a la
-  rcases hf i hi with ⟨p,h⟩|⟨p,h⟩
-  · exact ⟨i,hi,p,h⟩
-  exact False.elim (p (h ▸ pa))
-end OMA.CurlingFlow
-
 namespace OMA.CurlingMotion
 variable {D t w g back : ℕ → ℕ} {lo : ℕ → Prop}
 def Exit (D : ℕ → ℕ) (z c m : ℕ) : Prop :=
@@ -2319,10 +2200,11 @@ lemma lowSaturation (v : LastRow w C e B z m N) (off : Offers w C e B K) :
     obtain ⟨rfl,lo⟩ := v.low _ _ _ _ _ _ _ (by omega) small g
     have := g.fits
     exact ⟨n - 3 * q,j,p,s,f,q,g,by omega,lo⟩
-  obtain ⟨Y,allPaid⟩ := OMA.CurlingFlow.saturation (fun i => weight e i < z)
-    (LowEdge w C e B z) need
-    (fun _ _ _ _ d => ⟨(h.lowSource d).1,(h.lowSource d).2.1⟩)
-    (fun _ _ _ _ _ _ _ x y => h.lowUnique x y)
+  have sources : OMA.F1.EventWidth.Sources (fun i => weight e i < z)
+      (LowEdge w C e B z) (N+K) :=
+    ⟨need,fun _ _ _ _ d => ⟨(h.lowSource d).1,(h.lowSource d).2.1⟩,
+      fun _ _ _ _ _ _ _ x y => h.lowUnique x y⟩
+  obtain ⟨Y,allPaid⟩ := sources.saturation
   refine ⟨Y,?_⟩
   intro u late small
   obtain ⟨n,_,lo,edge⟩ := allPaid u late small
@@ -2892,8 +2774,8 @@ theorem noClusters (g : Clusters (weight e) c k z m)
   obtain ⟨Y,paid⟩ := h.lowSaturation v off
   apply h.impossible (pay := fun i => weight e i ≠ z) (link := Edge w C e B c z m)
     (N := N + K + 3 * Y + 2)
-  refine ⟨?_,fun _ _ _ _ d => h.edgeBack g d,
-    fun _ _ _ _ _ _ _ d f => h.edgeUnique g d f,?_⟩
+  refine ⟨⟨?_,fun _ _ _ _ d => h.edgeBack g d,
+    fun _ _ _ _ _ _ _ d f => h.edgeUnique g d f⟩,?_⟩
   · intro a late ne
     obtain ⟨b,j,fork⟩ := h.fromLeast v ne
     rcases h.bill g v off paid late fork with ⟨_,i,edge,_⟩|⟨atM,_,prev,last⟩
@@ -3558,8 +3440,8 @@ theorem noFullTop (v : LastRow w C e B z m N) (top : ∀ i, weight e i ≤ z) : 
   obtain ⟨K,off⟩ := h.offers
   apply h.impossible (pay := fun i => weight e i < z) (link := LowEdge w C e B z)
     (N := N + K)
-  refine ⟨?_,fun _ _ _ _ d => ⟨(h.lowSource d).1,(h.lowSource d).2.1⟩,
-    fun _ _ _ _ _ _ _ x y => h.lowUnique x y,?_⟩
+  refine ⟨⟨?_,fun _ _ _ _ d => ⟨(h.lowSource d).1,(h.lowSource d).2.1⟩,
+    fun _ _ _ _ _ _ _ x y => h.lowUnique x y⟩,?_⟩
   · intro a late small
     obtain ⟨i,j,fork⟩ := h.fromLeast v small.ne
     obtain ⟨_,t,edge,_⟩ := lowChoice v top off late fork

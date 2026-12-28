@@ -41,51 +41,56 @@ lemma ContainsWord.rotate (h : ContainsWord w c l t p) :
   have v := h.cube.1.2.tail (i:=j-p) (h:=l) (by omega) (by omega)
   rw [sub_add_cancel] at v
   exact ⟨j-p,by omega,by omega,copy.trans v.flip⟩
-lemma Actual.earliest_root (A : Actual w B M) (big : B < l)
-    (u : ContainsWord w c l t p)
-    (first : ∀ i r, i < t → ¬ ContainsWord w c l i r) :
-    ∃ y, Circle y p B M ∧ Same w y (t-3*p) t := by
-  have len := u.long
-  have fit := u.fit
+/-- The chronological descent only needs the property being carried
+to survive an earlier large cube in the last turn. -/
+theorem Actual.ascend (A : Actual w B M) (R : ℤ → ℤ → Prop)
+    (keep : ∀ t p i r, B < p → 3*p ≤ t → LeastCu w t p → R t p →
+      t-p ≤ i → i < t → p ≤ r → w i = 3 → 3*r ≤ i → LeastCu w i r → R i r)
+    (big : B < p) (fit : 3*p ≤ t) (hit : w t = 3) (cu : LeastCu w t p) (has : R t p) :
+    ∃ y r i, i ≤ t ∧ p ≤ r ∧ w i = 3 ∧ 3*r ≤ i ∧ LeastCu w i r ∧ R i r ∧
+      Circle y r B M ∧ Same w y (i-3*r) i := by
   have bp := A.bp
-  obtain ⟨y,pr,same⟩ := u.cube.root
-  refine ⟨y,makeCircle A.bp (by omega) (by have := A.top; omega : 2 ≤ M)
-    pr same ?_,same⟩
-  intro i lo hi
-  have law := A.law i (by omega)
-  refine ⟨law.bounds,fun r d hr _ bound pow => A.strong i r d
-    (by omega) hr (by omega) pow,?_,law.high,A.windows i (by omega)⟩
-  intro hit
-  obtain ⟨r,rfit,least⟩ := A.least (by omega : B ≤ i) hit
-  by_cases small : r < p
-  · exact ⟨r,small,least.1⟩
-  obtain ⟨j,left,right,copy⟩ := u.rotate
-  exact False.elim (first i r hi ⟨hit,least,rfit,by omega,j,by omega,by omega,copy⟩)
+  suffices go : ∀ n : ℕ, ∀ t p : ℤ, t ≤ n → B < p → 3*p ≤ t →
+      w t = 3 → LeastCu w t p → R t p →
+      ∃ y r i, i ≤ t ∧ p ≤ r ∧ w i = 3 ∧ 3*r ≤ i ∧ LeastCu w i r ∧ R i r ∧
+        Circle y r B M ∧ Same w y (i-3*r) i from
+    go t.toNat t p (by omega) big fit hit cu has
+  intro n
+  induction n with
+  | zero => intro t p le h f; omega
+  | succ n ih =>
+    intro t p le h f mark least part
+    obtain ⟨y,pr,same⟩ := least.root
+    by_contra bad
+    apply bad
+    refine ⟨y,p,t,le_rfl,le_rfl,mark,f,least,part,?_,same⟩
+    refine makeCircle A.bp h (by have := A.top; omega : 2 ≤ M) pr same ?_
+    intro i lo hi
+    have law := A.law i (by omega)
+    refine ⟨law.bounds,fun r d hr _ bound pow => A.strong i r d
+      (by omega) hr (by omega) pow,?_,law.high,A.windows i (by omega)⟩
+    intro three
+    obtain ⟨r,rfit,root⟩ := A.least (by omega : B ≤ i) three
+    by_cases small : r < p
+    · exact ⟨r,small,root.1⟩
+    obtain ⟨z,s,u,l,b,e,v,c,a,g',same'⟩ := ih i r (by omega) (by omega) rfit three root
+      (keep t p i r h f least part lo hi (by omega) three rfit root)
+    exact False.elim (bad ⟨z,s,u,by omega,by omega,e,v,c,a,g',same'⟩)
 theorem Actual.lift (A : Actual w B M) (big : B < l)
     (u : ContainsWord w c l t p) :
     ∃ y r i j, i ≤ t ∧ w i = 3 ∧ 3*r ≤ i ∧ LeastCu w i r ∧ l ≤ r ∧
       Circle y r B M ∧ Observed w y r ∧ Tail w y c j l := by
-  classical
-  have fit := u.fit
-  have pos := u.cube.1.1
-  have ex : ∃ n : ℕ, ∃ r, ContainsWord w c l n r :=
-    ⟨t.toNat,p,by rwa [Int.toNat_of_nonneg (by omega : 0 ≤ t)]⟩
-  obtain ⟨r,v⟩ := Nat.find_spec ex
-  have low := Nat.find_min' ex (m:=t.toNat)
-    ⟨p,by rwa [Int.toNat_of_nonneg (by omega : 0 ≤ t)]⟩
-  have first (i q : ℤ) (lt : i < Nat.find ex) (other : ContainsWord w c l i q) :
-      False := by
-    have start := other.fit
-    have qp := other.cube.1.1
-    exact Nat.find_min ex (show i.toNat < Nat.find ex by omega)
-      ⟨q,by rwa [Int.toNat_of_nonneg (by omega : 0 ≤ i)]⟩
-  obtain ⟨y,g,e⟩ := A.earliest_root big v first
+  have size := u.long
+  obtain ⟨y,r,i,le,ge,hit,fit,cu,v,g,e⟩ :=
+    A.ascend (ContainsWord w c l) (fun t p i r _ _ _ v lo hi bound mark fit cu => by
+      obtain ⟨j,left,right,copy⟩ := v.rotate
+      have := v.long
+      exact ⟨mark,cu,fit,by omega,j,by omega,by omega,copy⟩)
+      (by omega : B < p) u.fit u.hit u.cube u
   obtain ⟨j,lo,hi,tail⟩ := v.part
-  have st := v.fit
   have rp := g.prim.1
-  exact ⟨y,r,_,j,by omega,v.hit,st,v.cube,v.long,g,
-    ⟨(Nat.find ex:ℤ)-3*r,(Nat.find ex:ℤ)-3*r,by omega,
-      fun _ l u => e _ (by omega) (by omega)⟩,tail.trans (e.tail lo hi)⟩
+  exact ⟨y,r,i,j,le,hit,fit,cu,v.long,g,
+    ⟨i-3*r,i-3*r,by omega,fun _ l h => e _ (by omega) (by omega)⟩,tail.trans (e.tail lo hi)⟩
 lemma Actual.expose (A : Actual w B M) (tail : Tail w w i j h)
     (big : B ≤ h) (lo : h ≤ i) (hi : h ≤ j) (ne : w i ≠ w j) :
     ∃ a p, (a = i ∨ a = j) ∧ w a = 3 ∧ 3*p ≤ a ∧ LeastCu w a p ∧ h < 3*p := by
@@ -154,27 +159,49 @@ lemma Hard.period (hard : Hard x t m) (tail : Tail x x t c m)
   by_contra! small
   have copy := cu.2.tail (i:=c) (h:=m) lo (by omega)
   exact (not_le_of_gt small) (hard _ (tail.trans copy) p (copy.square cu.1 small.le))
-lemma Hard.descend (hard : Hard x t m) (g : Circle x Q B M)
-    (free : HoleFree x Q) (big : B < m) :
-    ∃ y r j, m ≤ r ∧ r < Q ∧ Circle y r B M ∧ Cubed x y r ∧ Hard y j m := by
-  obtain ⟨d,dq,sq⟩ := free t
-  have dp := sq.1
-  have md := hard _ (Tail.refl _ _ _) _ sq
-  obtain ⟨j,jp,ne,pat⟩ := g.prim.firstMismatch dp dq (t-d)
-  have long := sq.2.unite pat (by omega)
-  obtain ⟨i,p,side,_,lt,cu,size⟩ := g.diverge
-    (long.tail (i:=t-d+j) (h:=m+j) (by omega) (by omega)) (by omega) ne
-  have tail : Tail x x t (i-j) m := by
-    rcases side with ⟨e,_⟩|⟨e,_⟩
-    · rw [show i-j = t-d by omega]
-      exact sq.tail.flip.sub md
-    · rw [show i-j = t by omega]
-      exact Tail.refl _ _ _
-  have mp := hard.period tail cu.1 (by omega) (by omega)
-  obtain ⟨y,r,u,pr,rq,_,_,good,cube,copy⟩ :=
-    cu.1.carry g (by omega) lt (c:=i-j) (l:=m) (by omega) (by omega) mp
-  exact ⟨y,r,u,mp.trans pr,rq,good,cube,hard.move cube good.prim (mp.trans pr)
-    (tail.trans copy)⟩
+variable {a K P h i : ℤ}
+/-- If all ending squares have room for a factor, then that factor
+already occurs inside *every* maximal least cube. Move its first
+occurrence back by half a visible square. -/
+theorem Cap.recall (c : Cap x Q P) (g : Circle x Q B M) (big : B ≤ 2*P)
+    (free : HoleFree x Q) (u : LeastCu x K P) (hard : Hard x i h) :
+    ∃ j, K-3*P+h ≤ j ∧ j ≤ K ∧ Tail x x i j h := by
+  classical
+  let b := K-3*P+h
+  have exists_ : ∃ n : ℕ, Tail x x i (b+n) h := by
+    let r := (i-b)%Q
+    have nn : 0 ≤ r := Int.emod_nonneg _ g.prim.1.ne'
+    refine ⟨r.toNat,(g.prim.2.1.matchCut ?_ h).flip⟩
+    rw [Int.toNat_of_nonneg nn, show i-(b+r) = i-b-r by omega]
+    exact Int.dvd_self_sub_emod
+  let j := b+Nat.find exists_
+  have copy : Tail x x i j h := Nat.find_spec exists_
+  refine ⟨j,by dsimp [j,b]; omega,?_,copy⟩
+  by_contra! late
+  obtain ⟨q,v,_,fits⟩ := c.visible g big free u late.le
+  have pp := v.1.1
+  have room := hard _ copy _ v.1
+  have old := v.1.2.tail (i := j-q) (h := h) (by omega) (by omega)
+  rw [sub_add_cancel] at old
+  have eq : j = b+Nat.find exists_ := rfl
+  have le : b ≤ j-q := by dsimp [b]; omega
+  apply Nat.find_min exists_ (show (j-q-b).toNat < Nat.find exists_ by omega)
+  rw [show b+((j-q-b).toNat:ℤ) = j-q by omega]
+  exact copy.trans old.flip
+
+/-- The same child works simultaneously for all hard factors.
+This removes the factor-dependent choice of smaller circle. -/
+theorem Departure.inheritAll (dep : Departure x a K P B)
+    (c : Cap x Q P) (g : Circle x Q B M) (big : B ≤ P)
+    (free : HoleFree x Q) (child : Circle y P B M) (same : Same x y a K)
+    (hard : Hard x i h) :
+    h ≤ P ∧ ∃ j, Tail x y i j h ∧ Hard y j h := by
+  have bp := g.bp
+  obtain ⟨j,lo,hi,eq⟩ := c.recall g (by omega) free dep.least hard
+  have le := hard.period eq dep.least.1 lo hi
+  have t := eq.trans (same.tail (by have := dep.length; omega) hi)
+  exact ⟨le,j,t,hard.move ⟨a,same.sub le_rfl dep.length⟩ child.prim le t⟩
+
 theorem History.hard_bound (f : History w B M) (top : 3 ≤ M)
     (obs : Observed w x Q) (g : Circle x Q B M) (hard : Hard x t m) :
     m ≤ cutoff B M := by
@@ -190,9 +217,14 @@ theorem History.hard_bound (f : History w B M) (top : 3 ≤ M)
   | zero => intro x Q t le len; omega
   | succ n ih =>
     intro z R u le len seen good h
-    have free := f.closed top seen good (by omega)
-    obtain ⟨y,r,j,mr,lt,gy,cube,next⟩ := h.descend good free (by omega)
-    exact ih y r j (by omega) mr (seen.subsquare f good lt (cube.inside gy.prim.1)) gy next
+    obtain ⟨P,c⟩ := good.cap top
+    have size := c.large good (by omega)
+    have free := f.holeless seen good c size
+    obtain ⟨a,K,y,dep,gy,same⟩ := c.root good (by omega)
+    obtain ⟨mp,j,_,next⟩ := dep.inheritAll c good (by omega) free gy same h
+    have lt := c.ratio good (by omega)
+    have inside : Inside z y P := ⟨a,same.sub le_rfl (by have := dep.length; omega)⟩
+    exact ih y P j (by omega) mp (seen.subsquare f good (by omega) inside) gy next
 theorem History.completion (f : History w B M) (top : 3 ≤ M)
     (obs : Observed w x Q) (g : Circle x Q B M) (t : ℤ) (late : cutoff B M < m) :
     ∃ j d, Tail x x t j m ∧ d < m ∧ SqAt x j d := by
@@ -539,6 +571,33 @@ lemma Actual.later (A : Actual w B M) (n : ℤ) :
   by_contra! bad
   have := high (label a h) (Finset.mem_univ _) a ⟨⟨h,rfl⟩,bad⟩
   omega
+
+/-- Fix the desired length *before* choosing a late cut. A whole
+tail of this length at every such cut lies on a legal observed
+circle of at least that circumference. The point of divergence
+may be arbitrarily far to the right. -/
+theorem Actual.cover_tail (A : Actual w B M) (big : B < K) :
+    ∃ N : ℤ, ∀ c, N ≤ c → ∃ x q j, K ≤ q ∧ Circle x q B M ∧ Observed w x q ∧
+      Tail w x c j K := by
+  have := A.bp
+  obtain ⟨E,after⟩ := A.later (3*K)
+  refine ⟨max E 0+3*K+1,?_⟩
+  intro c late
+  obtain ⟨b,hi,bl⟩ := after (c-3*K) (by omega)
+  have e := bl.tail
+  rw [sub_add_cancel] at e
+  obtain ⟨h,pos,ne,tail⟩ := A.diverge (by omega) (by omega) (by omega) e
+  obtain ⟨s,p,side,hit,fit,cu,long⟩ := A.expose tail (by omega) (by omega) (by omega) ne
+  have part : Tail w w c (s-h) K := by
+    rcases side with f|f
+    · rw [show s-h = c by omega]
+      exact Tail.refl _ _ _
+    rw [show s-h = b+3*K by omega]
+    exact e.sub (by omega)
+  have inC : ContainsWord w c K s p :=
+    ⟨hit,cu,fit,by omega,s-h,by omega,by omega,part⟩
+  obtain ⟨x,q,_,j,_,_,_,_,size,g,obs,link⟩ := A.lift (by omega) inC
+  exact ⟨x,q,j,size,g,obs,link⟩
 end TailCoverage
 end OMA.CurlingProof
 

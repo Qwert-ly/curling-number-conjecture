@@ -2080,35 +2080,30 @@ lemma Bill.notW {c d : ℕ} (p : Bill x a c) (h : Data x cut)
     have final := h.forbidW (b-3*v) v (by omega) match_ (first.trans src)
     rwa [show b-3*v+3*v = b by omega] at final
 theorem impossible (h : Data x cut) : False := by
-  classical
-  have one (t : ℕ) (lower : cut ≤ t) (hit : Paid x t) :
-      ∃ c, Bill x t c := by
-    exact h.pay lower hit
-  choose! f bill using one
+  have links : EventWidth.Sources (Paid x) (Bill x) cut :=
+    ⟨fun _ => h.pay,fun _ _ _ _ u => u.back h,fun _ _ _ _ _ _ _ u v => u.unique v h⟩
   have free : NoCube x cut := fun a _ => h.ban a (Nat.zero_le a)
-  apply EventWidth.paid (f := f) free (Paid x)
-  · intro t ht pt
-    exact (bill t ht pt).back h
-  · intro a ha b hb pa pb eq
-    have left := bill a ha pa
-    rw [eq] at left
-    exact left.unique (bill b hb pb) h
-  · intro d
-    refine ⟨d+1,?_⟩
-    intro a b ha hb sa sb same
-    have aj (e : x a = J) : x b = J :=
-      (bill a (by omega) (Or.inl e)).toJ h e (sa (Or.inl e)) hb same
-    have bj (e : x b = J) : x a = J :=
-      (bill b (by omega) (Or.inl e)).toJ h e (sb (Or.inl e)) ha same.symm
-    have ad (e : x a = D) : x b ≠ W :=
-      (bill a (by omega) (Or.inr e)).notW h e (sa (Or.inr e)) hb same
-    have bd (e : x b = D) : x a ≠ W :=
-      (bill b (by omega) (Or.inr e)).notW h e (sb (Or.inr e)) ha same.symm
-    have prev : x (a-1) = x (b-1) := same 0 (by omega)
-    have paired : x a = N ↔ x b = N := by
-      rw [h.pair a,h.pair b,prev]
-      exact ⟨fun e => ⟨by omega,e.2⟩,fun e => ⟨by omega,e.2⟩⟩
-    cases ea : x a <;> cases eb : x b <;> simp [ea,eb] at aj bj ad bd paired ⊢
+  apply links.impossible free
+  intro d
+  refine ⟨d+1,?_⟩
+  intro a b ha hb sa sb same
+  have aj (e : x a = J) : x b = J := by
+    obtain ⟨i,u⟩ := h.pay (by omega) (Or.inl e)
+    exact u.toJ h e (sa (Or.inl e) i u) hb same
+  have bj (e : x b = J) : x a = J := by
+    obtain ⟨i,u⟩ := h.pay (by omega) (Or.inl e)
+    exact u.toJ h e (sb (Or.inl e) i u) ha same.symm
+  have ad (e : x a = D) : x b ≠ W := by
+    obtain ⟨i,u⟩ := h.pay (by omega) (Or.inr e)
+    exact u.notW h e (sa (Or.inr e) i u) hb same
+  have bd (e : x b = D) : x a ≠ W := by
+    obtain ⟨i,u⟩ := h.pay (by omega) (Or.inr e)
+    exact u.notW h e (sb (Or.inr e) i u) ha same.symm
+  have prev : x (a-1) = x (b-1) := same 0 (by omega)
+  have paired : x a = N ↔ x b = N := by
+    rw [h.pair a,h.pair b,prev]
+    exact ⟨fun e => ⟨by omega,e.2⟩,fun e => ⟨by omega,e.2⟩⟩
+  cases ea : x a <;> cases eb : x b <;> simp [ea,eb] at aj bj ad bd paired ⊢
 end FourReturns
 end OMA.F1
 
@@ -2324,7 +2319,7 @@ lemma lower_at {t : ℕ → ℤ} (h : ForkAt w A (e i) (e (i+1)) (e j) (e (j+1))
 lemma fork_tail (h : ForkAt w A (e i) (e (i+1)) (e j) (e (j+1)) s)
     (g : HardEnd w A) (le : k ≤ s+1) : Tail w w (e i+s) (e j+s) k :=
   h.join.sub (by have := g.pos; omega)
-lemma restored_room (h : Coding w A e x)
+lemma restored_room {α : Type} {y : ℕ → α} (h : Coding w A e y)
     (match_ : Restored w (e (i+1)) (e (j+1)) d)
     (le : d ≤ e (j+1)-e j) : d < e (i+1)-e i+A.len := by
   by_contra! bad
@@ -2913,246 +2908,6 @@ end OMA.CurlingProof.Alternating
 
 namespace OMA.CurlingProof.Alternating
 open F1Rows F3Trace
-structure Slope (w : Line) (A : Marker) (x y z k l : ℤ) : Prop where
-  split : ForkAt w A y z x y k
-  first : w x = 2
-  inside : y-x-A.len < k
-  beyond : z-y-A.len < k
-  later : z-y-A.len < l
-  stop : l < z-y
-  suffix : Tail w w y z (2*(z-y)-l)
-variable {w : Line} {A : Marker} {x y z k l v B M i : ℤ}
-namespace Slope
-variable (h : Slope w A x y z k l)
-include h
-lemma copy (lo : y-(2*(z-y)-l) ≤ i) (hi : i < y) : w i = w (i+(z-y)) := by
-  have cp := h.suffix (i-y) (by omega) (by omega)
-  rwa [show y+(i-y) = i by omega,show z+(i-y) = i+(z-y) by omega] at cp
-lemma short (hard : HardEnd w A) : z-y < y-x+A.len := by
-  by_contra! bad
-  have := hard.pos
-  have := h.stop
-  have hit := h.split.right.start.copy h.suffix (by omega) h.split.right.later.le
-  have := h.split.left.first _ (by omega) hit
-  have := h.split.right.later
-  omega
-lemma reverse (act : Actual w B M) (hard : HardEnd w A) (good : B ≤ x)
-    (pos : 0 < v) (eq : z-y = y-x+v) : False := by
-  have := h.split.before
-  have := h.beyond
-  have := h.stop
-  have := h.split.right.span hard
-  have := h.short hard
-  have := act.bp
-  have cu : CuAt w (y+v+k) v := by
-    refine ⟨pos,?_⟩
-    intro j lo hi
-    by_cases neg : j < y
-    · have left := h.split.right.start.same h.split.right.hit (j-y) (by omega) (by omega)
-      rw [show y+(j-y) = j by omega] at left
-      have cp := h.copy (i := x+(j-y)) (by omega) (by omega)
-      rw [show x+(j-y)+(z-y) = j+v by omega] at cp
-      exact left.symm.trans cp
-    have left := h.split.common (j-y) (by omega) (by omega)
-    rw [show y+(j-y) = j by omega] at left
-    have cp := h.copy (i := x+(j-y)) (by omega) (by omega)
-    rw [show x+(j-y)+(z-y) = j+v by omega] at cp
-    exact left.trans cp
-  have high := act.force _ _ (by omega) (by omega) cu
-  have cp := h.copy (i := x+k) (by omega) (by omega)
-  rw [show x+k+(z-y) = y+v+k by omega,h.split.low] at cp
-  omega
-theorem shorter (act : Actual w B M) (hard : HardEnd w A) (good : B ≤ x) :
-    z-y < y-x := by
-  rcases lt_trichotomy (z-y) (y-x) with lt|eq|gt
-  · exact lt
-  · have := h.stop
-    have := h.split.nn
-    have cp := h.copy (i := x+k) (by omega) h.split.before
-    rw [show x+k+(z-y) = y+k by omega,h.split.low,h.split.high] at cp
-    omega
-  exact (h.reverse act hard good (sub_pos.mpr gt) (by omega)).elim
-end Slope
-end OMA.CurlingProof.Alternating
-
-namespace OMA.CurlingProof.Alternating
-open F1Rows F3Trace
-variable {w : Line} {A : Marker} {x y z k l v B M i : ℤ}
-namespace Slope
-variable (h : Slope w A x y z k l)
-include h
-lemma lead (eq : y-x = z-y+v) (lo : -(z-y-l) ≤ i) (hi : i < z-y) :
-    w (x+v+i) = w (y+i) := by
-  have cp := h.copy (i := x+v+i) (by omega) (by omega)
-  rwa [show x+v+i+(z-y) = y+i by omega] at cp
-lemma period (eq : y-x = z-y+v) (lo : 0 ≤ i) (hi : i < k) :
-    w (x+i) = w (x+i+v) := by
-  have := h.stop
-  have := h.split.bound
-  rw [show x+i+v = x+v+i by omega]
-  exact (h.split.common i lo hi).symm.trans (h.lead eq (by omega) (by omega)).symm
-lemma tail_short (act : Actual w B M) (hard : HardEnd w A)
-    (good : B ≤ x) (fit : A.len ≤ x)
-    (pos : 0 < v) (eq : y-x = z-y+v) : z-y-l < v := by
-  have := h.split.left.span hard
-  have := h.inside
-  have := h.later
-  have := h.split.bound
-  by_contra! big
-  have cu : CuAt w (x+2*v) v := by
-    refine ⟨pos,?_⟩
-    intro j lo hi
-    by_cases small : j < x
-    · have left := h.split.right.start.same h.split.right.hit (j-x) (by omega) (by omega)
-      rw [show x+(j-x) = j by omega] at left
-      have cp := h.lead eq (i := j-x) (by omega) (by omega)
-      rw [show x+v+(j-x) = j+v by omega] at cp
-      exact left.trans cp.symm
-    have cp := h.period eq (i := j-x) (by omega) (by omega)
-    rwa [show x+(j-x) = j by omega] at cp
-  have high := act.force _ _ (by omega) (by omega) cu
-  have a := h.period eq (i := 0) le_rfl (by omega)
-  have b := h.period eq (i := v) pos.le (by omega)
-  rw [add_zero,h.first] at a
-  rw [show x+v+v = x+2*v by omega] at b
-  omega
-lemma lag_long (act : Actual w B M) (hard : HardEnd w A)
-    (good : B ≤ x) (fit : A.len ≤ x)
-    (pos : 0 < v) (eq : y-x = z-y+v) : v < l := by
-  have := h.tail_short act hard good fit pos eq
-  have := h.split.left.span hard
-  have := h.split.bound
-  have := h.inside
-  have := h.later
-  by_contra! bad
-  have sq : SqAt w z (z-y-v) := by
-    refine ⟨by omega,?_⟩
-    intro j lo hi
-    have cp := h.lead eq (i := j-(y+v)) (by omega) (by omega)
-    have left := h.split.common (j-y) (by omega) (by omega)
-    have end_ := h.split.left.start.same h.split.left.hit (j-(y+v))
-      (by omega) (by omega)
-    rw [show x+v+(j-(y+v)) = x+(j-y) by omega] at cp
-    rw [show y+(j-y) = j by omega] at left
-    rw [show z+(j-(y+v)) = j+(z-y-v) by omega] at end_
-    exact left.trans (cp.trans end_)
-  have := (h.split.left.hit.square hard sq).1
-  omega
-end Slope
-end OMA.CurlingProof.Alternating
-
-namespace OMA.CurlingProof.Alternating
-open F1Rows F3Trace
-variable {w : Line} {A : Marker} {a x y z d k l v B M i : ℤ}
-namespace Slope
-variable (h : Slope w A a x y d k)
-include h
-lemma prefix_copy (act : Actual w B M) (hard : HardEnd w A)
-    (good : B ≤ a) (fit : A.len ≤ a)
-    (pos : 0 < v) (eq : x-a = y-x+v) (lo : 0 ≤ i) (hi : i < y-x-k) :
-    w (x+(v-(y-x-k)+i)) = w (x+k+i) := by
-  have := h.tail_short act hard good fit pos eq
-  have := h.inside
-  have := h.later
-  have := h.split.left.span hard
-  have left := h.split.common (v-(y-x-k)+i) (by omega) (by omega)
-  have cp := h.lead eq (i := -(y-x-k)+i) (by omega) (by omega)
-  have same := h.split.left.start.same h.split.left.hit (-(y-x-k)+i)
-    (by omega) (by omega)
-  rw [show a+v+(-(y-x-k)+i) = a+(v-(y-x-k)+i) by omega] at cp
-  rw [show y+(-(y-x-k)+i) = x+k+i by omega] at same
-  exact left.trans (cp.trans same)
-theorem impossible (q : Slope w A x y z k l) (act : Actual w B M)
-    (hard : HardEnd w A) (good : B ≤ a) (fit : A.len ≤ a) : False := by
-  let r := x-a-(y-x)
-  let s := y-x-(z-y)
-  have rp : 0 < r := sub_pos.mpr (h.shorter act hard good)
-  have sp : 0 < s := sub_pos.mpr (q.shorter act hard (good.trans h.split.right.later.le))
-  have left : x-a = y-x+r := by unfold r; omega
-  have right : y-x = z-y+s := by unfold s; omega
-  have := h.lag_long act hard good fit rp left
-  have := h.tail_short act hard good fit rp left
-  have := q.split.bound
-  have := q.stop
-  have u := h.prefix_copy act hard good fit rp left (i := 0) le_rfl (by omega)
-  have v := h.prefix_copy act hard good fit rp left (i := s) sp.le (by omega)
-  have cycle := q.period right (i := r-(y-x-k)) (by omega) (by omega)
-  have cross := q.lead right (i := k) (by have := q.split.nn; omega) (by omega)
-  rw [add_zero,add_zero,q.split.low] at u
-  rw [show x+s+k = x+k+s by omega,q.split.high] at cross
-  rw [← add_assoc x] at v
-  exact (by decide : (2 : ℤ) ≠ 3) (u.symm.trans (cycle.trans (v.trans cross)))
-end Slope
-end OMA.CurlingProof.Alternating
-
-namespace OMA.CurlingProof.Alternating
-open F1Rows F3Trace
-open OMA.CurlingWords
-variable {w : Line} {A C : Marker} {R S : Row}
-  {B M L d k : ℤ} {e : ℕ → ℤ} {price Q : Seq} {i n J H : ℕ}
-namespace Book
-variable (h : Book w A C R S B M L e price Q H)
-include h
-omit h in
-lemma below_peak (g : Greatest (spanLabel e) price J)
-    (lt : price (spanLabel e i) < price (spanLabel e (i+1))) : spanLabel e i ≠ J := by
-  intro eq
-  rw [eq] at lt
-  exact lt.not_ge (g.peak _)
-lemma slope (g : Greatest (spanLabel e) price J) (off : Offers w A e B n)
-    (late : n ≤ i) (self : counts w C e i = 0)
-    (first : ForkAt w A (e (i+1)) (e (i+2)) (e i) (e (i+1)) d)
-    (second : ForkAt w A (e (i+2)) (e (i+3)) (e (i+1)) (e (i+2)) k) :
-    Slope w A (e i) (e (i+1)) (e (i+2)) d k := by
-  have one := (h.rank.lower i (i+1)).mpr ⟨d,first⟩
-  have two := (h.rank.lower (i+1) (i+2)).mpr ⟨k,second⟩
-  have ne := below_peak g one
-  have next := (h.selfRise g self ne).1
-  obtain ⟨p,_,_,_,_,v⟩ := off (i+1) (by omega) i _ first
-  obtain ⟨rfl,_,early⟩ := h.local_step g self ne v first.nn
-  have back := v.back
-  rw [show i+1-1 = i by omega] at back
-  obtain ⟨l,t⟩ := (h.rank.lower i (i+2)).mp (one.trans two)
-  obtain ⟨q,s,_,_,_,r⟩ := off (i+2) (by omega) i _ t
-  obtain ⟨rfl,rfl,lim⟩ := h.local_step g next (below_peak g two) r t.nn
-  have eq := r.back
-  have f := r.fork
-  have cp := r.restoreOne h.actual h.basic rfl rfl
-  rw [show i+2-1 = i+1 by omega] at eq f cp
-  have shift := r.pay.shift
-  have same := forkUnique f second
-  have earlier : l ≤ d := by
-    by_contra! after
-    have left := t.common d first.nn after
-    have right := f.common d first.nn (by omega)
-    rw [first.low] at left
-    rw [first.high] at right
-    omega
-  rw [show 2*q-s = 2*(e (i+2)-e (i+1))-k by omega] at cp
-  exact ⟨first,(h.low_step g self ne).1,by omega,by omega,by omega,
-    by have := second.before; omega,cp.copy⟩
-theorem rise_bound (g : Greatest (spanLabel e) price J)
-    (u : Rise w A C e price J i n) : n ≤ 2 := by
-  by_contra! bad
-  obtain ⟨m,off⟩ := h.available
-  obtain ⟨b,room⟩ := h.toTrace.beyond A.len
-  obtain ⟨a,large,eq⟩ := h.present i (max m b)
-  have zero : counts w C e a = 0 := (h.count_unique eq).trans (u.self 0 (by omega))
-  obtain ⟨r,v⟩ := h.block g zero
-  have := h.rise_eq v u eq
-  obtain ⟨d,fd⟩ := (h.rank.lower a (a+1)).mp (v.inc 0 (by omega))
-  obtain ⟨k,fk⟩ := (h.rank.lower (a+1) (a+2)).mp (v.inc 1 (by omega))
-  obtain ⟨l,fl⟩ := (h.rank.lower (a+2) (a+3)).mp (v.inc 2 (by omega))
-  have left := h.slope g off (by omega) zero fd fk
-  have right := h.slope g off (i := a+1) (by omega) (v.self 1 (by omega)) fk fl
-  exact left.impossible right h.actual h.best.left
-    (h.basic.trans (h.strict.monotone (Nat.zero_le a)))
-    (room.trans (h.strict.monotone (by omega)))
-end Book
-end OMA.CurlingProof.Alternating
-
-namespace OMA.CurlingProof.Alternating
-open F1Rows F3Trace
 open OMA.CurlingWords F1Rows.Projection
 variable {w : Line} {A C : Marker} {R S : Row}
   {B M L : ℤ} {e : ℕ → ℤ} {price Q y : Seq} {i k j a m N : ℕ}
@@ -3242,173 +2997,6 @@ theorem bank (low : Shadow w A L) (p : Three w C A (cap w C S) m 1)
     h.winner ((cp 1 (by omega)).trans z),h.count_unique
       ((cp 2 (by omega)).trans (d.agree 2 le_rfl).symm)⟩
 end Book
-end OMA.CurlingProof.Alternating
-
-namespace OMA.CurlingProof.Alternating
-open F1Rows F3Trace
-open OMA.CurlingWords F1Rows.Projection
-variable {w : Line} {A C : Marker} {R S : Row}
-  {B M L c d k : ℤ} {e : ℕ → ℤ} {price Q y : Seq} {i j : ℕ}
-namespace Bank
-variable (h : Bank w A C R S B M L e price Q y)
-include h
-lemma cuts (top : spanLabel e i = Q (cap w C S))
-    (f : ForkAt w A (e i) (e (i+1)) (e j) (e (j+1)) k) :
-    ∃ t s, spanLabel e t = Q 1 ∧ k ≤ s ∧
-      ForkAt w A (e i) (e (i+1)) (e t) (e (t+1)) s := by
-  have lt := (h.rank.lower j i).mpr ⟨k,f⟩
-  rw [top,← h.again] at lt
-  obtain ⟨n,off⟩ := h.available
-  obtain ⟨a,l,p,s,u,q,r,_,v⟩ := h.rank.bid h.finite off h.text3 h.cheap lt 0
-  obtain ⟨rfl,rfl⟩ := h.pair_bid h.top h.once v
-  have same := (v.agree 2 le_rfl).trans (h.again.trans top.symm)
-  have eq := forkUnique (h.relocate v.initial same rfl) f
-  have cmp := v.win.fork
-  rw [show a+2-1 = a+1 by omega] at cmp
-  exact ⟨a+1,s,(v.agree 1 (by omega)).trans h.once,by have := v.win.pay.shift; omega,
-    h.relocate cmp same rfl⟩
-lemma early (top : spanLabel e i = Q (cap w C S))
-    (r : Tour w A C (e i) (e (i+1)) c)
-    (lt : c < d) (hit : C.ends w d)
-    (f : ForkAt w A (e i) (e (i+1)) (e j) (e (j+1)) k) :
-    e i+k < d := by
-  obtain ⟨t,s,one,le,fo⟩ := h.cuts top f
-  have cnt := h.winner one
-  obtain ⟨x,u⟩ := h.positive (i := t) (by omega)
-  have last := singleton_exit u cnt
-  have size := r.out.unique h.best.toBestPair u.out
-  have := r.out.toChange.toUntilEnd.room h.best.toEndPair
-  have := fo.before
-  by_contra! bad
-  have move := moveEnd fo.common hit (by omega) (by omega)
-  exact last.empty _ (by omega) (by omega) move
-end Bank
-lemma glue_prefix {a b t u x z : ℤ}
-    (p : SameReturn w a b t u) (q : SameReturn w b x u z) (_lo : a ≤ b) :
-    SameReturn w a x t z := by
-  have := p.1
-  have := q.1
-  refine ⟨by omega,?_⟩
-  intro i hi le
-  by_cases short : i < b-a
-  · exact p.2 i hi short
-  rw [show a+i = b+(i-(b-a)) by omega,show t+i = u+(i-(b-a)) by omega]
-  exact q.2 _ (by omega) (by omega)
-lemma before_split {a b t u x z g l : ℤ}
-    (p : SameReturn w a b t u) (q : Split w b x u z k) (lo : a ≤ b)
-    (v : ReturnTo w A a g) (r : ReturnTo w A t l) (fit : x ≤ g) (fit' : z ≤ l) :
-    ForkAt w A a g t l (b-a+k) := by
-  have := p.1
-  have := q.nn
-  have := q.bound
-  have := q.before
-  refine ⟨v,r,by omega,by omega,by omega,?_,?_,?_⟩
-  · intro i hi le
-    by_cases short : i < b-a
-    · exact p.2 i hi short
-    rw [show a+i = b+(i-(b-a)) by omega,show t+i = u+(i-(b-a)) by omega]
-    exact q.common _ (by omega) (by omega)
-  · rw [show a+(b-a+k) = b+k by omega,q.high]
-  rw [show t+(b-a+k) = u+k by omega,q.low]
-end OMA.CurlingProof.Alternating
-
-namespace OMA.CurlingProof.Alternating
-open F1Rows F3Trace
-open OMA.CurlingWords F1Rows.Projection
-variable {w : Line} {A C : Marker} {R S : Row}
-  {B M L a : ℤ} {e f : ℕ → ℤ} {price Q y : Seq} {i j n k m : ℕ}
-namespace Stream
-variable (h : Stream w C A S R B M L f)
-include h
-lemma through_run (v : LiveSpan w C A (f i) a)
-    (p : RunAt w C A f i n) (le : k ≤ n) :
-    LiveSpan w C A (f (i+k)) a := by
-  induction k with
-  | zero => exact v
-  | succ k ih =>
-    have past := ih (by omega)
-    have u := h.run_tail p (k := k) (by omega)
-    rw [show n-k = n-(k+1)+1 by omega] at u
-    obtain ⟨b,s⟩ := h.zero (h.run_step.mp u).1
-    have eq := past.1.toNextEnd.unique s.span.1.toNextEnd
-    subst b
-    exact s.piece
-lemma last_direct (v : LiveSpan w C A (f i) a)
-    (p : RunAt w C A f i n) : Direct w C A (f (i+n)) a := by
-  have step := h.through_run v p le_rfl
-  have u := h.run_tail p le_rfl
-  rw [Nat.sub_self] at u
-  obtain ⟨c,r⟩ := h.positive (h.run_zero.mp u)
-  have eq := step.1.toNextEnd.unique r.out.toChange.toUntilEnd.toNextEnd
-  subst c
-  exact r.out
-lemma next_self (v : LiveSpan w C A (f i) a)
-    (p : RunAt w C A f i n) (lt : k < n) :
-    Edge w C A false false (f (i+k)) (f (i+k+1)) ∧ f (i+k+1) < a := by
-  have past := h.through_run v p lt.le
-  have u := h.run_tail p lt.le
-  rw [show n-k = n-(k+1)+1 by omega] at u
-  obtain ⟨b,s⟩ := h.zero (h.run_step.mp u).1
-  have eq := past.1.toNextEnd.unique s.span.1.toNextEnd
-  subst b
-  exact ⟨step_of_slice s,s.internal⟩
-lemma agree_run (same : ∀ t < k, spanLabel f (i+t) = spanLabel f (j+t)) :
-    SameReturn w (f i) (f (i+k)) (f j) (f (j+k)) := by
-  induction k with
-  | zero =>
-    rw [Nat.add_zero,Nat.add_zero]
-    refine ⟨by omega,?_⟩
-    intro d l r
-    omega
-  | succ k ih =>
-    exact glue_prefix (ih (fun t lt => same t (by omega)))
-      ((h.literal.code _ _).mp (same k (by omega))) (h.strict.monotone (by omega))
-lemma visit (b : Stream w A C R S B M L e) (small : n < cap w C S) :
-    ∃ i j, counts w C e i = n+1 ∧
-      Tour w A C (e i) (e (i+1)) (f j) ∧ RunAt w C A f j n := by
-  obtain ⟨N,base⟩ := b.toTrace.beyond (f 0)
-  obtain ⟨i,large,eq⟩ := b.realize (n := n+1) (by omega) small N
-  obtain ⟨c,v⟩ := b.positive (i := i) (by omega)
-  obtain ⟨j,_,hit⟩ := h.locateA (i := 0) v.out.hit
-    ((base.trans (b.strict.monotone large)).trans v.out.later.le)
-  subst c
-  exact ⟨i,j,eq,v,_,v.back,(tour_tally v).symm.trans eq⟩
-end Stream
-end OMA.CurlingProof.Alternating
-
-namespace OMA.CurlingProof.Alternating
-open F1Rows F3Trace
-open OMA.CurlingWords F1Rows.Projection
-variable {w : Line} {A C : Marker} {R S : Row}
-  {B M L : ℤ} {e f : ℕ → ℤ} {price Q y P T : Seq} {i j n k m H J : ℕ}
-namespace Bank
-variable (h : Bank w A C R S B M L e price Q y)
-include h
-lemma no_cut (r : Stream w C A S R B M L f) (sw : Switches w C A)
-    (top : spanLabel e i = Q (cap w C S))
-    (u : Tour w A C (e i) (e (i+1)) (f j)) (next : RunAt w C A f j m)
-    (v : RunAt w C A f k (n+1))
-    (cp : ∀ t ≤ n, spanLabel f (k+t) = spanLabel f (j+t)) : m ≤ n+1 := by
-  by_contra! bad
-  obtain ⟨a,b,_,p,q⟩ := r.visit h.toStream (r.run_bound v)
-  have agree : SameReturn w (f j) (f (j+(n+1))) (f b) (f (b+(n+1))) := by
-    apply r.agree_run
-    intro t lt
-    have x := r.run_tail v lt.le
-    have z := r.run_tail q lt.le
-    rw [show n+1-t = n-t+1 by omega] at x z
-    exact (cp t (by omega)).symm.trans (r.run_label x z)
-  have full := glue_prefix (direct_same h.best.toBestPair u.out p.out) agree u.out.later.le
-  obtain ⟨self,fit⟩ := r.next_self u.back next bad
-  have last := r.last_direct p.back q
-  obtain ⟨d,s⟩ := switch_law r.toBoth sw (r.late _) (r.late _)
-    self (Edge.of_change last.toChange)
-  have fo := before_split full s
-    (u.out.later.le.trans (r.strict.monotone (by omega))) (h.step i) (h.step a) fit.le le_rfl
-  have early := h.early top u (r.strict (by omega : j < j+(n+1))) (r.step _).start fo
-  have := s.nn
-  omega
-end Bank
 end OMA.CurlingProof.Alternating
 
 namespace OMA.CurlingProof.Alternating
